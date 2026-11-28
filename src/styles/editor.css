@@ -1,4 +1,4 @@
-/* PrimeReact Editor Styling Fixes */
+/* PrimeReact Editor Styling Fixes (kept for EventEditor) */
 .p-editor-container .p-editor-toolbar {
     border-top-left-radius: 0.5rem;
     border-top-right-radius: 0.5rem;
@@ -25,4 +25,246 @@
 .compact-editor .p-editor-container .p-editor-content .ql-editor {
     min-height: 155px;
     font-size: 0.9375rem;
+}
+
+/* Overhauled TipTap Blog Editor Styling (mirrors .blog-content typography 1:1) */
+.blog-tiptap-editor .ProseMirror {
+    min-height: 400px;
+    padding: 1.5rem 1.75rem;
+    outline: none;
+    color: #1e293b;
+    font-size: 1.03125rem;
+    line-height: 1.75;
+}
+
+.blog-tiptap-editor .ProseMirror p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    color: #94a3b8;
+    pointer-events: none;
+    height: 0;
+}
+
+.blog-tiptap-editor .ProseMirror p {
+    margin-top: 0;
+    margin-bottom: 0.85rem;
+}
+
+.blog-tiptap-editor .ProseMirror p:last-child {
+    margin-bottom: 0;
+}
+
+.blog-tiptap-editor .ProseMirror h1 {
+    font-size: 1.875rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.25;
+    margin-top: 1.5rem;
+    margin-bottom: 0.7rem;
+}
+
+.blog-tiptap-editor .ProseMirror h2 {
+    font-size: 1.45rem;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.3;
+    margin-top: 1.35rem;
+    margin-bottom: 0.6rem;
+}
+
+.blog-tiptap-editor .ProseMirror h3 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #1e293b;
+    line-height: 1.35;
+    margin-top: 1.15rem;
+    margin-bottom: 0.5rem;
+}
+
+.blog-tiptap-editor .ProseMirror h4 {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #334155;
+    margin-top: 1rem;
+    margin-bottom: 0.45rem;
+}
+
+.blog-tiptap-editor .ProseMirror ul {
+    list-style-type: disc;
+    padding-left: 1.5rem;
+    margin: 0.75rem 0 0.9rem;
+}
+
+.blog-tiptap-editor .ProseMirror ol {
+    list-style-type: decimal;
+    padding-left: 1.5rem;
+    margin: 0.75rem 0 0.9rem;
+}
+
+.blog-tiptap-editor .ProseMirror ul ul {
+    list-style-type: circle;
+    padding-left: 1.75rem;
+    margin: 0.3rem 0;
+}
+
+.blog-tiptap-editor .ProseMirror ol ul {
+    list-style-type: disc;
+    padding-left: 1.75rem;
+    margin: 0.3rem 0;
+}
+
+.blog-tiptap-editor .ProseMirror ul ul ul,
+.blog-tiptap-editor .ProseMirror ol ul ul {
+    list-style-type: square;
+}
+
+.blog-tiptap-editor .ProseMirror ol ol,
+.blog-tiptap-editor .ProseMirror ul ol {
+    list-style-type: lower-alpha;
+    padding-left: 1.75rem;
+    margin: 0.3rem 0;
+}
+
+.blog-tiptap-editor .ProseMirror li > p[data-indent] {
+    margin-left: 0 !important;
+}
+
+.blog-tiptap-editor .ProseMirror li {
+    margin: 0.2rem 0;
+}
+
+.blog-tiptap-editor .ProseMirror li > p {
+    margin-bottom: 0.25rem;
+}
+
+.blog-tiptap-editor .ProseMirror li > p:last-child {
+    margin-bottom: 0;
+}
+
+.blog-tiptap-editor .ProseMirror blockquote {
+    border-left: 4px solid #f97316;
+    background: #fff7ed;
+    padding: 0.75rem 1rem;
+    border-radius: 0 0.5rem 0.5rem 0;
+    font-style: italic;
+    color: #334155;
+    margin: 1rem 0;
+}
+
+.blog-tiptap-editor .ProseMirror pre {
+    background: #0f172a;
+    color: #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.875rem;
+    line-height: 1.6;
+    padding: 0.9rem 1.1rem;
+    border-radius: 0.65rem;
+    overflow-x: auto;
+    margin: 1rem 0;
+}
+
+.blog-tiptap-editor .ProseMirror code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    background: #f1f5f9;
+    color: #0f172a;
+    padding: 0.125rem 0.35rem;
+    border-radius: 0.3rem;
+    font-size: 0.88em;
+}
+
+.blog-tiptap-editor .ProseMirror pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+}
+
+.blog-tiptap-editor .ProseMirror hr {
+    border: none;
+    border-top: 2px solid #e2e8f0;
+    margin: 1.5rem 0;
+}
+
+.blog-tiptap-editor .ProseMirror a {
+    color: #2563eb;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.blog-tiptap-editor .ProseMirror img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 0.75rem;
+    margin-top: 0.75rem;
+    margin-bottom: 0.75rem;
+    transition: box-shadow 0.15s ease, outline 0.15s ease;
+    cursor: pointer;
+}
+
+.blog-tiptap-editor .ProseMirror img.ProseMirror-selectednode {
+    outline: 3px solid #2563eb;
+    outline-offset: 2px;
+    box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.2);
+}
+
+.blog-tiptap-editor .ProseMirror .tableWrapper {
+    overflow-x: auto;
+    margin: 1rem 0;
+}
+
+.blog-tiptap-editor .ProseMirror table {
+    border-collapse: collapse;
+    table-layout: auto;
+    width: 100%;
+    overflow: hidden;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.5rem;
+}
+
+.blog-tiptap-editor .ProseMirror td,
+.blog-tiptap-editor .ProseMirror th {
+    min-width: 80px;
+    border: 1px solid #cbd5e1;
+    padding: 0.55rem 0.75rem;
+    vertical-align: top;
+    position: relative;
+    text-align: left;
+}
+
+.blog-tiptap-editor .ProseMirror th {
+    font-weight: 700;
+    background-color: #f1f5f9;
+    color: #0f172a;
+}
+
+.blog-tiptap-editor .ProseMirror td > p,
+.blog-tiptap-editor .ProseMirror th > p {
+    margin-bottom: 0.2rem;
+}
+
+.blog-tiptap-editor .ProseMirror td > p:last-child,
+.blog-tiptap-editor .ProseMirror th > p:last-child {
+    margin-bottom: 0;
+}
+
+.blog-tiptap-editor .ProseMirror .selectedCell:after {
+    z-index: 2;
+    position: absolute;
+    content: "";
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background: rgba(59, 130, 246, 0.12);
+    pointer-events: none;
+}
+
+.blog-tiptap-editor .ProseMirror .column-resize-handle {
+    position: absolute;
+    right: -2px;
+    top: 0;
+    bottom: -2px;
+    width: 4px;
+    background-color: #3b82f6;
+    pointer-events: none;
 }

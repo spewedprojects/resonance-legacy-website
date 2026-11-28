@@ -5,26 +5,24 @@ import {
     Save,
     Loader2,
     Upload,
-    Sparkles,
-    Eye,
     Type,
     FileText,
     Tag,
     User,
-    Calendar,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { Editor } from "primereact/editor";
+import RichBlogEditor from "@/components/admin/RichBlogEditor";
 import {
     getStoredBlogs,
     saveSingleBlog,
     BlogPost,
     processImageFile,
 } from "@/lib/siteData";
+import { stripHtmlToText } from "@/lib/blog-content-utils";
 
 const BlogEditor = () => {
     const { id } = useParams();
@@ -74,7 +72,6 @@ const BlogEditor = () => {
         const { name, value } = e.target;
         setFormData((prev) => ({ ...prev, [name]: value }));
 
-        // Auto-generate URL slug from title if it's a new post
         if (name === "title" && !isEditing) {
             const slug = value
                 .toLowerCase()
@@ -95,7 +92,7 @@ const BlogEditor = () => {
 
         try {
             setIsUploading(true);
-            const base64 = await processImageFile(file, 1200, 0.85);
+            const base64 = await processImageFile(file, 1600, 0.9, true);
             setFormData((prev) => ({ ...prev, image: base64 }));
             toast.success("Featured image uploaded successfully");
         } catch (err) {
@@ -106,6 +103,8 @@ const BlogEditor = () => {
         }
     };
 
+    const plainBodyText = stripHtmlToText(formData.content);
+
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();
 
@@ -114,7 +113,10 @@ const BlogEditor = () => {
             return;
         }
 
-        if (!formData.content.trim()) {
+        const hasStructuredContent =
+            plainBodyText.length > 0 ||
+            /<(?:img|table|hr)\b/i.test(formData.content);
+        if (!hasStructuredContent) {
             toast.error("Please add content to your blog post");
             return;
         }
@@ -126,10 +128,14 @@ const BlogEditor = () => {
             .map((t) => t.trim())
             .filter(Boolean);
 
+        const fallbackExcerpt = plainBodyText
+            ? `${plainBodyText.slice(0, 155)}${plainBodyText.length > 155 ? "..." : ""}`
+            : "";
+
         const autoExcerpt =
             formData.excerpt.trim() ||
             formData.subtitle.trim() ||
-            formData.content.replace(/<[^>]+>/g, "").slice(0, 150) + "...";
+            fallbackExcerpt;
 
         const blogPayload = {
             ...formData,
@@ -140,10 +146,8 @@ const BlogEditor = () => {
         };
 
         try {
-            // Save locally to siteData store
             saveSingleBlog(blogPayload);
 
-            // Attempt to sync with Netlify backend if running
             try {
                 const method = isEditing ? "PUT" : "POST";
                 const body = isEditing ? { ...blogPayload, id } : blogPayload;
@@ -152,8 +156,7 @@ const BlogEditor = () => {
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(body),
                 });
-            } catch (backendErr) {
-                // Ignore backend errors in local standalone dev
+            } catch {
                 console.info("Saved locally to browser store (backend sync optional).");
             }
 
@@ -169,84 +172,8 @@ const BlogEditor = () => {
         }
     };
 
-    // WordPress-style Custom Header Toolbar for PrimeReact / Quill Editor
-    const renderCustomToolbar = () => (
-        <span className="ql-formats flex flex-wrap items-center gap-1 p-2 bg-slate-50 border-b border-slate-200">
-            {/* Heading formatting */}
-            <select id="quill-header-select" name="qlHeader" className="ql-header" defaultValue="" aria-label="Heading formatting">
-                <option value="1">Heading 1 (H1)</option>
-                <option value="2">Heading 2 (H2)</option>
-                <option value="3">Heading 3 (H3)</option>
-                <option value="">Normal Text</option>
-            </select>
-
-            <span className="w-[1px] h-5 bg-slate-300 mx-1" />
-
-            {/* Basic formatting: Bold, Italic, Underline, Strike */}
-            <button type="button" className="ql-bold" title="Bold (Ctrl+B)" />
-            <button type="button" className="ql-italic" title="Italics (Ctrl+I)" />
-            <button type="button" className="ql-underline" title="Underline (Ctrl+U)" />
-            <button type="button" className="ql-strike" title="Strikethrough" />
-
-            <span className="w-[1px] h-5 bg-slate-300 mx-1" />
-
-            {/* Lists & Bullets */}
-            <button
-                type="button"
-                className="ql-list"
-                value="bullet"
-                title="Bulleted List"
-            />
-            <button
-                type="button"
-                className="ql-list"
-                value="ordered"
-                title="Numbered List"
-            />
-
-            <span className="w-[1px] h-5 bg-slate-300 mx-1" />
-
-            {/* Blockquote & Code */}
-            <button type="button" className="ql-blockquote" title="Quote Block" />
-            <button type="button" className="ql-code-block" title="Code Block" />
-
-            <span className="w-[1px] h-5 bg-slate-300 mx-1" />
-
-            {/* Alignments */}
-            <button type="button" className="ql-align" value="" title="Align Left" />
-            <button
-                type="button"
-                className="ql-align"
-                value="center"
-                title="Align Center"
-            />
-            <button
-                type="button"
-                className="ql-align"
-                value="right"
-                title="Align Right"
-            />
-            <button
-                type="button"
-                className="ql-align"
-                value="justify"
-                title="Justify"
-            />
-
-            <span className="w-[1px] h-5 bg-slate-300 mx-1" />
-
-            {/* Clean & Links */}
-            <button type="button" className="ql-link" title="Insert Link" />
-            <button type="button" className="ql-clean" title="Clear Formatting" />
-        </span>
-    );
-
-    const wordCount = formData.content
-        ? formData.content
-              .replace(/<[^>]+>/g, " ")
-              .trim()
-              .split(/\s+/)
-              .filter(Boolean).length
+    const wordCount = plainBodyText
+        ? plainBodyText.split(/\s+/).filter(Boolean).length
         : 0;
     const readTimeEstimate = Math.max(1, Math.ceil(wordCount / 200));
 
@@ -269,7 +196,7 @@ const BlogEditor = () => {
                             {isEditing ? "Edit Blog Article" : "Create New Blog Post"}
                         </h1>
                         <p className="text-xs text-slate-500 mt-0.5">
-                            WordPress-style visual editor with headings, bold, italics, bullets, and subheadings.
+                            Visual, Markdown (with pipe tables), & HTML editor — supports Word/Excel paste and body image widths.
                         </p>
                     </div>
                 </div>
@@ -303,9 +230,7 @@ const BlogEditor = () => {
 
             {/* Form */}
             <form onSubmit={handleSave} className="space-y-6">
-                {/* Title & Subtitle Card */}
                 <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-100 space-y-5">
-                    {/* Post Title */}
                     <div>
                         <Label
                             htmlFor="title"
@@ -323,7 +248,6 @@ const BlogEditor = () => {
                         />
                     </div>
 
-                    {/* Post Subtitle (WordPress-style sub-heading) */}
                     <div>
                         <Label
                             htmlFor="subtitle"
@@ -341,7 +265,6 @@ const BlogEditor = () => {
                         />
                     </div>
 
-                    {/* Slug & Author & Tags */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
                         <div>
                             <Label
@@ -396,15 +319,15 @@ const BlogEditor = () => {
                     </div>
                 </div>
 
-                {/* Body Content (WordPress Style Rich Text Editor) */}
+                {/* Body Content */}
                 <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-100 space-y-4">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                         <div>
                             <h2 className="text-base font-bold text-blue-950">
                                 Article Body & Formatting
                             </h2>
                             <p className="text-xs text-slate-500">
-                                Format with headings, bold, italics, lists, and quotes.
+                                Write visually, switch to Markdown or HTML anytime, or paste formatted tables and docs from Word / Excel.
                             </p>
                         </div>
                         <div className="text-xs text-slate-400 flex items-center gap-3">
@@ -418,33 +341,30 @@ const BlogEditor = () => {
                         </div>
                     </div>
 
-                    {/* Quill Editor */}
-                    <div className="min-h-[420px] rounded-xl overflow-hidden border border-slate-200">
-                        <Editor
-                            id="content"
-                            value={formData.content}
-                            headerTemplate={renderCustomToolbar()}
-                            onTextChange={(e) =>
-                                setFormData((prev) => ({
-                                    ...prev,
-                                    content: e.htmlValue || "",
-                                }))
-                            }
-                            style={{ height: "360px", fontSize: "15px" }}
-                            placeholder="Write your article content here. Use the toolbar above for bold, italics, bullet points, and headers..."
-                        />
-                    </div>
+                    <RichBlogEditor
+                        value={formData.content}
+                        onChange={(nextHtml) =>
+                            setFormData((prev) => ({
+                                ...prev,
+                                content: nextHtml,
+                            }))
+                        }
+                        onUploadImage={(file) => processImageFile(file, 1600, 0.9, true)}
+                    />
                 </div>
 
                 {/* Featured Image & Excerpt */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {/* Featured Image */}
                     <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
-                        <h3 className="text-sm font-bold text-blue-950">
-                            Featured Header Image
-                        </h3>
+                        <div>
+                            <h3 className="text-sm font-bold text-blue-950">
+                                Featured Title Backdrop Image
+                            </h3>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                                Shown on blog listing cards and as a dimmed/blurred backdrop behind the article title.
+                            </p>
+                        </div>
 
-                        {/* Image Preview */}
                         <div className="aspect-video w-full rounded-xl overflow-hidden bg-slate-100 border border-slate-200 flex items-center justify-center relative">
                             {formData.image ? (
                                 <img
@@ -494,7 +414,6 @@ const BlogEditor = () => {
                         </div>
                     </div>
 
-                    {/* Excerpt / Summary */}
                     <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-3 flex flex-col justify-between">
                         <div>
                             <h3 className="text-sm font-bold text-blue-950 mb-1">
@@ -518,6 +437,7 @@ const BlogEditor = () => {
                             <span>Status: Ready to publish</span>
                             <Button
                                 type="submit"
+                                disabled={isSaving}
                                 className="bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-semibold">
                                 {isEditing ? "Save Changes" : "Publish Post"}
                             </Button>

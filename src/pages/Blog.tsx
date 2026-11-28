@@ -1,9 +1,9 @@
 import { Calendar, User, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
-import { Button } from "@/components/ui/button";
 import Footer from "@/components/Footer";
 import { useSiteBlogs } from "@/lib/siteData";
+import { stripHtmlToText } from "@/lib/blog-content-utils";
 
 const Blog = () => {
     const blogs = useSiteBlogs();
@@ -97,9 +97,7 @@ const Blog = () => {
 
                                             <p className="text-slate-600 text-sm line-clamp-3 mb-6 leading-relaxed">
                                                 {blog.excerpt ||
-                                                    blog.content
-                                                        .replace(/<[^>]+>/g, " ")
-                                                        .slice(0, 140) + "..."}
+                                                    stripHtmlToText(blog.content).slice(0, 140) + "..."}
                                             </p>
                                         </div>
 

@@ -4,6 +4,7 @@ import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import Footer from "@/components/Footer";
 import { useSiteBlogs } from "@/lib/siteData";
+import { sanitizeBlogHtml } from "@/lib/blog-content-utils";
 
 const BlogPost = () => {
     const { slug } = useParams();
@@ -33,39 +34,74 @@ const BlogPost = () => {
         );
     }
 
+    const hasCoverImage = Boolean(blog.image);
+
     return (
         <div className="min-h-screen bg-white">
             <Navbar />
 
-            {/* Header / Hero */}
-            <header className="pt-32 pb-12 px-6 bg-slate-50 border-b border-slate-100">
-                <div className="max-w-4xl mx-auto">
+            {/* Header / Hero — featured image sits dimmed & blurred behind the title */}
+            <header
+                className={`relative pt-28 md:pt-32 pb-12 px-6 overflow-hidden border-b ${hasCoverImage
+                        ? "bg-slate-950 border-slate-800 text-white"
+                        : "bg-slate-50 border-slate-100 text-slate-900"
+                    }`}>
+                {hasCoverImage && (
+                    <div className="absolute inset-0 pointer-events-none select-none overflow-hidden">
+                        <img
+                            src={blog.image}
+                            alt=""
+                            aria-hidden="true"
+                            className="w-full h-full object-cover object-center scale-105 blur-[3px] brightness-[0.8]"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/55 to-slate-950/85" />
+                    </div>
+                )}
+
+                <div className="relative z-10 max-w-4xl mx-auto">
                     <Link
                         to="/blog"
-                        className="inline-flex items-center text-blue-700 font-semibold mb-6 hover:underline group">
+                        className={`inline-flex items-center font-semibold mb-6 hover:underline group ${hasCoverImage ? "text-blue-200 hover:text-white" : "text-blue-700"
+                            }`}>
                         <ArrowLeft className="w-4 h-4 mr-2 group-hover:-translate-x-1 transition-transform" />
                         Back to Articles
                     </Link>
 
-                    <h1 className="text-3xl md:text-5xl font-extrabold text-slate-900 mb-3 leading-tight tracking-tight">
+                    <h1
+                        className={`text-3xl md:text-5xl font-extrabold mb-3 leading-tight tracking-tight ${hasCoverImage ? "text-white drop-shadow-sm" : "text-slate-900"
+                            }`}>
                         {blog.title}
                     </h1>
 
                     {blog.subtitle && (
-                        <p className="text-lg md:text-2xl text-blue-900/80 font-medium mb-6 leading-relaxed">
+                        <p
+                            className={`text-lg md:text-2xl font-medium mb-6 leading-relaxed ${hasCoverImage ? "text-blue-100/90" : "text-blue-900/80"
+                                }`}>
                             {blog.subtitle}
                         </p>
                     )}
 
-                    <div className="flex flex-wrap items-center gap-6 text-slate-500 text-sm pt-2 border-t border-slate-200/60">
+                    <div
+                        className={`flex flex-wrap items-center gap-6 text-sm pt-3 border-t ${hasCoverImage
+                                ? "text-slate-200 border-white/15"
+                                : "text-slate-500 border-slate-200/60"
+                            }`}>
                         <div className="flex items-center gap-2">
-                            <User className="w-4 h-4 text-blue-600" />
-                            <span className="font-semibold text-slate-700">
+                            <User
+                                className={`w-4 h-4 ${hasCoverImage ? "text-blue-300" : "text-blue-600"
+                                    }`}
+                            />
+                            <span
+                                className={`font-semibold ${hasCoverImage ? "text-white" : "text-slate-700"
+                                    }`}>
                                 {blog.author}
                             </span>
                         </div>
                         <div className="flex items-center gap-2">
-                            <Calendar className="w-4 h-4 text-orange-600" />
+                            <Calendar
+                                className={`w-4 h-4 ${hasCoverImage ? "text-orange-400" : "text-orange-600"
+                                    }`}
+                            />
                             <span>
                                 {new Date(blog.createdAt).toLocaleDateString(
                                     "en-US",
@@ -82,26 +118,11 @@ const BlogPost = () => {
             </header>
 
             {/* Main Content */}
-            <main className="py-12 px-6">
+            <main className="py-10 md:py-12 px-6">
                 <article className="max-w-4xl mx-auto">
-                    {blog.image && (
-                        <div className="rounded-3xl overflow-hidden mb-12 shadow-xl border border-slate-100">
-                            <img
-                                src={blog.image}
-                                alt={blog.title}
-                                className="w-full h-auto object-cover max-h-[500px]"
-                            />
-                        </div>
-                    )}
-
                     <div
-                        className="prose prose-lg max-w-none text-slate-800 leading-relaxed
-                        prose-headings:text-slate-950 prose-headings:font-bold
-                        prose-h1:text-3xl prose-h2:text-2xl prose-h3:text-xl
-                        prose-p:mb-6 prose-li:mb-2 prose-ul:my-6 prose-ol:my-6
-                        prose-blockquote:border-l-4 prose-blockquote:border-orange-500 prose-blockquote:pl-4 prose-blockquote:italic
-                        prose-a:text-blue-600 prose-a:font-semibold hover:prose-a:underline"
-                        dangerouslySetInnerHTML={{ __html: blog.content }}
+                        className="blog-content max-w-none"
+                        dangerouslySetInnerHTML={{ __html: sanitizeBlogHtml(blog.content) }}
                     />
 
                     {blog.tags && blog.tags.length > 0 && (
