@@ -46,6 +46,7 @@ import {
     Check,
     X,
     ArrowLeft,
+    ExternalLink,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -77,6 +78,8 @@ interface RichBlogEditorProps {
     onChange: (html: string) => void;
     onUploadImage: (file: File) => Promise<string>;
     placeholder?: string;
+    onPopOut?: () => void;
+    fullHeight?: boolean;
 }
 
 /**
@@ -402,6 +405,8 @@ const RichBlogEditor = ({
     onChange,
     onUploadImage,
     placeholder,
+    onPopOut,
+    fullHeight = false,
 }: RichBlogEditorProps) => {
     const [mode, setMode] = useState<EditorMode>("visual");
     const [markdownText, setMarkdownText] = useState("");
@@ -1223,23 +1228,35 @@ const RichBlogEditor = ({
                     })}
                 </div>
 
-                <div className="text-[11px] text-slate-500 hidden lg:flex items-center gap-2">
-                    {mode === "visual" && (
-                        <span>
-                            Tab / Indent: nest bullets inside numbered lists • Shift+Enter: soft break • Paste Word/Excel directly
-                        </span>
+                <div className="flex items-center gap-2 ml-auto">
+                    <div className="text-[11px] text-slate-500 hidden xl:flex items-center gap-2">
+                        {mode === "visual" && (
+                            <span>
+                                Tab / Indent: nest bullets inside numbered lists • Shift+Enter: soft break • Paste Word/Excel directly
+                            </span>
+                        )}
+                        {mode === "markdown" && (
+                            <span>
+                                Full GFM Markdown: Tab indents 3 spaces • Tables (| A | B |) • Inline HTML &lt;img&gt;
+                            </span>
+                        )}
+                        {mode === "html" && (
+                            <span>
+                                Direct sanitized HTML: tables, custom divs, images with width &amp; styles
+                            </span>
+                        )}
+                        {mode === "preview" && <span>Exact published article formatting preview</span>}
+                    </div>
+                    {onPopOut && (
+                        <button
+                            type="button"
+                            onClick={onPopOut}
+                            title="Pop out editor into a standalone window"
+                            className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-blue-50 hover:text-blue-700 hover:border-blue-300 flex items-center gap-1.5 transition-colors shadow-2xs shrink-0">
+                            <ExternalLink className="w-3.5 h-3.5" />
+                            <span>Pop Out</span>
+                        </button>
                     )}
-                    {mode === "markdown" && (
-                        <span>
-                            Full GFM Markdown: Tab indents 3 spaces for nested lists • Tables (| A | B |) • Inline HTML &lt;img&gt;
-                        </span>
-                    )}
-                    {mode === "html" && (
-                        <span>
-                            Direct sanitized HTML: supports tables, custom divs, images with width &amp; styles
-                        </span>
-                    )}
-                    {mode === "preview" && <span>Exact published article formatting preview</span>}
                 </div>
             </div>
 
@@ -1950,7 +1967,9 @@ const RichBlogEditor = ({
             {mode === "visual" && (
                 <div
                     ref={visualContainerRef}
-                    className="blog-tiptap-editor bg-white h-[540px] overflow-y-auto">
+                    className={`blog-tiptap-editor bg-white overflow-y-auto ${
+                        fullHeight ? "h-[calc(100vh-195px)] min-h-[420px]" : "h-[540px]"
+                    }`}>
                     <EditorContent editor={editor} />
                 </div>
             )}
@@ -1969,7 +1988,9 @@ const RichBlogEditor = ({
                     }}
                     onChange={(e) => commitSourceText("markdown", e.target.value)}
                     placeholder={"# Article Heading\n\n1. Main item\n   - Sub-bullet\n2. Continuing numbered item\n\n| Column 1 | Column 2 |\n| :--- | :--- |\n| Value 1 | Value 2 |\n\n<img src=\"...\" style=\"width: 60%;\" />"}
-                    className="w-full h-[540px] overflow-y-auto p-5 font-mono text-sm text-slate-800 bg-slate-50/40 focus:bg-white focus:outline-none leading-relaxed block"
+                    className={`w-full overflow-y-auto p-5 font-mono text-sm text-slate-800 bg-slate-50/40 focus:bg-white focus:outline-none leading-relaxed block ${
+                        fullHeight ? "h-[calc(100vh-195px)] min-h-[420px]" : "h-[540px]"
+                    }`}
                 />
             )}
 
@@ -1979,14 +2000,18 @@ const RichBlogEditor = ({
                     value={htmlText}
                     onChange={(e) => commitSourceText("html", e.target.value)}
                     placeholder={"<h2>Article Section</h2>\n<p>Write or paste custom HTML here...</p>\n<img src=\"...\" style=\"width: 60%; display: block; margin: 0 auto;\" data-align=\"center\" />"}
-                    className="w-full h-[540px] overflow-y-auto p-5 font-mono text-xs text-slate-800 bg-slate-900/5 focus:bg-white focus:outline-none leading-relaxed block"
+                    className={`w-full overflow-y-auto p-5 font-mono text-xs text-slate-800 bg-slate-900/5 focus:bg-white focus:outline-none leading-relaxed block ${
+                        fullHeight ? "h-[calc(100vh-195px)] min-h-[420px]" : "h-[540px]"
+                    }`}
                 />
             )}
 
             {mode === "preview" && (
                 <div
                     ref={previewContainerRef}
-                    className="p-6 md:p-8 bg-white h-[540px] overflow-y-auto">
+                    className={`p-6 md:p-8 bg-white overflow-y-auto ${
+                        fullHeight ? "h-[calc(100vh-195px)] min-h-[420px]" : "h-[540px]"
+                    }`}>
                     {value.trim() ? (
                         <div
                             className="blog-content"

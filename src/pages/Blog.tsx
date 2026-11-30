@@ -2,11 +2,11 @@ import { Calendar, User, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import { useSiteBlogs } from "@/lib/siteData";
+import { useSiteBlogs, isBlogPublished } from "@/lib/siteData";
 import { stripHtmlToText } from "@/lib/blog-content-utils";
 
 const Blog = () => {
-    const blogs = useSiteBlogs();
+    const blogs = useSiteBlogs().filter(isBlogPublished);
 
     return (
         <div className="min-h-screen bg-gray-50">

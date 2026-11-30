@@ -1,5 +1,17 @@
 import { useState } from "react";
-import { Plus, Edit, Trash2, ExternalLink, FileText, Calendar, User, Search } from "lucide-react";
+import {
+    Plus,
+    Edit,
+    Trash2,
+    ExternalLink,
+    FileText,
+    Calendar,
+    User,
+    Search,
+    Globe,
+    EyeOff,
+    FileEdit,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,34 +24,71 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { useSiteBlogs, deleteStoredBlog, BlogPost } from "@/lib/siteData";
+import {
+    useSiteBlogs,
+    saveSingleBlog,
+    deleteStoredBlog,
+    BlogPost,
+    BlogStatus,
+} from "@/lib/siteData";
+
+type StatusFilter = "all" | BlogStatus;
 
 const BlogList = () => {
     const blogs = useSiteBlogs();
     const [searchQuery, setSearchQuery] = useState("");
+    const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
-    const filteredBlogs = blogs.filter(
-        (b) =>
-            b.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            (b.subtitle && b.subtitle.toLowerCase().includes(searchQuery.toLowerCase())) ||
-            (b.author && b.author.toLowerCase().includes(searchQuery.toLowerCase())),
-    );
+    const publishedCount = blogs.filter((b) => b.status !== "draft").length;
+    const draftCount = blogs.length - publishedCount;
+
+    const query = searchQuery.toLowerCase();
+    const filteredBlogs = blogs.filter((b) => {
+        const effectiveStatus: BlogStatus = b.status === "draft" ? "draft" : "published";
+        if (statusFilter !== "all" && effectiveStatus !== statusFilter) return false;
+        return (
+            b.title.toLowerCase().includes(query) ||
+            (b.subtitle && b.subtitle.toLowerCase().includes(query)) ||
+            (b.author && b.author.toLowerCase().includes(query))
+        );
+    });
 
     const handleDelete = async (blog: BlogPost) => {
         if (window.confirm(`Are you sure you want to delete "${blog.title}"?`)) {
             deleteStoredBlog(blog._id);
 
-            // Optional Netlify delete sync
             try {
                 await fetch(`/.netlify/functions/manage-blogs?id=${blog._id}`, {
                     method: "DELETE",
                 });
-            } catch (e) {
+            } catch {
                 // Ignore in local dev
             }
 
             toast.success(`Deleted blog post "${blog.title}"`);
         }
+    };
+
+    const handleTogglePublish = async (blog: BlogPost) => {
+        const nextStatus: BlogStatus = blog.status === "draft" ? "published" : "draft";
+        const updated = { ...blog, status: nextStatus };
+        saveSingleBlog(updated);
+
+        try {
+            await fetch("/.netlify/functions/manage-blogs", {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ...updated, id: blog._id }),
+            });
+        } catch {
+            // Ignore in local dev
+        }
+
+        toast.success(
+            nextStatus === "published"
+                ? `Published "${blog.title}" — now live on the website!`
+                : `Unpublished "${blog.title}" — moved to Drafts.`,
+        );
     };
 
     return (
@@ -52,7 +101,7 @@ const BlogList = () => {
                         Manage Blog Articles
                     </h1>
                     <p className="text-gray-500 text-sm mt-1">
-                        Create, format, edit, and publish articles displayed on the website.
+                        {publishedCount} published live • {draftCount} draft{draftCount === 1 ? "" : "s"}
                     </p>
                 </div>
                 <div className="flex items-center gap-3">
@@ -74,20 +123,45 @@ const BlogList = () => {
             </div>
 
             {/* Controls Bar */}
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
-                <div className="relative w-full sm:w-80">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-                    <Input
-                        id="search-blog-posts"
-                        name="blogSearch"
-                        type="search"
-                        placeholder="Search posts by title, subtitle, or author..."
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        className="pl-9 bg-gray-50 border-gray-200 rounded-lg text-sm"
-                        autoComplete="off"
-                    />
+            <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                <div className="flex flex-wrap items-center gap-3">
+                    <div className="relative w-full sm:w-80">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                        <Input
+                            id="search-blog-posts"
+                            name="blogSearch"
+                            type="search"
+                            placeholder="Search posts by title, subtitle, or author..."
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="pl-9 bg-gray-50 border-gray-200 rounded-lg text-sm"
+                            autoComplete="off"
+                        />
+                    </div>
+
+                    <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+                        {(
+                            [
+                                { id: "all", label: `All (${blogs.length})` },
+                                { id: "published", label: `Published (${publishedCount})` },
+                                { id: "draft", label: `Drafts (${draftCount})` },
+                            ] as const
+                        ).map((tab) => (
+                            <button
+                                key={tab.id}
+                                type="button"
+                                onClick={() => setStatusFilter(tab.id)}
+                                className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
+                                    statusFilter === tab.id
+                                        ? "bg-white text-blue-900 shadow-2xs"
+                                        : "text-slate-600 hover:text-slate-900"
+                                }`}>
+                                {tab.label}
+                            </button>
+                        ))}
+                    </div>
                 </div>
+
                 <div className="text-xs text-gray-500 font-medium">
                     Showing <span className="font-semibold text-blue-900">{filteredBlogs.length}</span> of {blogs.length} articles
                 </div>
@@ -98,14 +172,17 @@ const BlogList = () => {
                 <Table>
                     <TableHeader className="bg-slate-50/70 border-b border-slate-100">
                         <TableRow>
-                            <TableHead className="w-[45%] text-xs font-bold uppercase text-slate-500">
+                            <TableHead className="w-[42%] text-xs font-bold uppercase text-slate-500">
                                 Article Details
+                            </TableHead>
+                            <TableHead className="text-xs font-bold uppercase text-slate-500">
+                                Status
                             </TableHead>
                             <TableHead className="text-xs font-bold uppercase text-slate-500">
                                 Author
                             </TableHead>
                             <TableHead className="text-xs font-bold uppercase text-slate-500">
-                                Date Published
+                                Date
                             </TableHead>
                             <TableHead className="text-right text-xs font-bold uppercase text-slate-500">
                                 Actions
@@ -116,92 +193,142 @@ const BlogList = () => {
                         {filteredBlogs.length === 0 ? (
                             <TableRow>
                                 <TableCell
-                                    colSpan={4}
+                                    colSpan={5}
                                     className="text-center py-12 text-slate-400">
                                     <FileText className="w-10 h-10 mx-auto mb-2 text-slate-300" />
-                                    No blog articles found. Click "New Blog Post" to publish your first one!
+                                    No blog articles match your filter.
                                 </TableCell>
                             </TableRow>
                         ) : (
-                            filteredBlogs.map((blog) => (
-                                <TableRow
-                                    key={blog._id}
-                                    className="hover:bg-slate-50/80 transition-colors">
-                                    <TableCell className="py-4">
-                                        <div className="flex items-start gap-3">
-                                            {blog.image && (
-                                                <div className="w-14 h-14 rounded-lg overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
-                                                    <img
-                                                        src={blog.image}
-                                                        alt={blog.title}
-                                                        className="w-full h-full object-cover"
-                                                    />
-                                                </div>
-                                            )}
-                                            <div>
-                                                <Link
-                                                    to={`/blog/${blog.slug}`}
-                                                    target="_blank"
-                                                    className="font-bold text-blue-950 hover:text-blue-700 transition-colors line-clamp-1 text-sm flex items-center gap-1 group">
-                                                    <span>{blog.title}</span>
-                                                    <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 text-blue-500 transition-opacity" />
-                                                </Link>
-                                                {blog.subtitle && (
-                                                    <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
-                                                        {blog.subtitle}
-                                                    </p>
+                            filteredBlogs.map((blog) => {
+                                const isDraft = blog.status === "draft";
+                                return (
+                                    <TableRow
+                                        key={blog._id}
+                                        className={`transition-colors ${
+                                            isDraft
+                                                ? "bg-amber-50/35 hover:bg-amber-50/60"
+                                                : "hover:bg-slate-50/80"
+                                        }`}>
+                                        <TableCell className="py-4">
+                                            <div className="flex items-start gap-3">
+                                                {blog.image && (
+                                                    <div className="w-14 h-14 rounded-lg overflow-hidden bg-slate-100 shrink-0 border border-slate-200">
+                                                        <img
+                                                            src={blog.image}
+                                                            alt={blog.title}
+                                                            className="w-full h-full object-cover"
+                                                        />
+                                                    </div>
                                                 )}
-                                                <div className="flex flex-wrap gap-1 mt-1.5">
-                                                    {blog.tags?.map((t) => (
-                                                        <span
-                                                            key={t}
-                                                            className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">
-                                                            {t}
-                                                        </span>
-                                                    ))}
+                                                <div>
+                                                    {isDraft ? (
+                                                        <Link
+                                                            to={`/admin/blogs/edit/${blog._id}`}
+                                                            className="font-bold text-slate-800 hover:text-blue-700 transition-colors line-clamp-1 text-sm">
+                                                            {blog.title}
+                                                        </Link>
+                                                    ) : (
+                                                        <Link
+                                                            to={`/blog/${blog.slug}`}
+                                                            target="_blank"
+                                                            className="font-bold text-blue-950 hover:text-blue-700 transition-colors line-clamp-1 text-sm flex items-center gap-1 group">
+                                                            <span>{blog.title}</span>
+                                                            <ExternalLink className="w-3 h-3 opacity-0 group-hover:opacity-100 text-blue-500 transition-opacity" />
+                                                        </Link>
+                                                    )}
+                                                    {blog.subtitle && (
+                                                        <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
+                                                            {blog.subtitle}
+                                                        </p>
+                                                    )}
+                                                    <div className="flex flex-wrap gap-1 mt-1.5">
+                                                        {blog.tags?.map((t) => (
+                                                            <span
+                                                                key={t}
+                                                                className="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full font-medium">
+                                                                {t}
+                                                            </span>
+                                                        ))}
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
-                                    </TableCell>
-                                    <TableCell className="text-xs text-slate-600 font-medium">
-                                        <div className="flex items-center gap-1.5">
-                                            <User className="w-3.5 h-3.5 text-slate-400" />
-                                            {blog.author || "Resonance Team"}
-                                        </div>
-                                    </TableCell>
-                                    <TableCell className="text-xs text-slate-500">
-                                        <div className="flex items-center gap-1.5">
-                                            <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                                            {new Date(blog.createdAt).toLocaleDateString("en-US", {
-                                                month: "short",
-                                                day: "numeric",
-                                                year: "numeric",
-                                            })}
-                                        </div>
-                                    </TableCell>
-                                    <TableCell className="text-right">
-                                        <div className="flex items-center justify-end gap-1.5">
-                                            <Link to={`/admin/blogs/edit/${blog._id}`}>
+                                        </TableCell>
+                                        <TableCell>
+                                            {isDraft ? (
+                                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                                    <FileEdit className="w-3 h-3" />
+                                                    Draft
+                                                </span>
+                                            ) : (
+                                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                                    <Globe className="w-3 h-3" />
+                                                    Published
+                                                </span>
+                                            )}
+                                        </TableCell>
+                                        <TableCell className="text-xs text-slate-600 font-medium">
+                                            <div className="flex items-center gap-1.5">
+                                                <User className="w-3.5 h-3.5 text-slate-400" />
+                                                {blog.author || "Resonance Team"}
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="text-xs text-slate-500">
+                                            <div className="flex items-center gap-1.5">
+                                                <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                                                {new Date(blog.createdAt).toLocaleDateString("en-US", {
+                                                    month: "short",
+                                                    day: "numeric",
+                                                    year: "numeric",
+                                                })}
+                                            </div>
+                                        </TableCell>
+                                        <TableCell className="text-right">
+                                            <div className="flex items-center justify-end gap-1.5">
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => handleTogglePublish(blog)}
+                                                    className={`h-8 px-2.5 text-xs font-semibold flex items-center gap-1 ${
+                                                        isDraft
+                                                            ? "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                                                            : "text-amber-700 border-amber-200 hover:bg-amber-50"
+                                                    }`}>
+                                                    {isDraft ? (
+                                                        <>
+                                                            <Globe className="w-3.5 h-3.5" />
+                                                            Publish
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <EyeOff className="w-3.5 h-3.5" />
+                                                            Unpublish
+                                                        </>
+                                                    )}
+                                                </Button>
+                                                <Link to={`/admin/blogs/edit/${blog._id}`}>
+                                                    <Button
+                                                        variant="ghost"
+                                                        size="sm"
+                                                        className="h-8 px-2.5 text-xs text-blue-600 hover:bg-blue-50 font-medium flex items-center gap-1">
+                                                        <Edit className="w-3.5 h-3.5" />
+                                                        Edit
+                                                    </Button>
+                                                </Link>
                                                 <Button
                                                     variant="ghost"
-                                                    size="sm"
-                                                    className="h-8 px-2.5 text-xs text-blue-600 hover:bg-blue-50 font-medium flex items-center gap-1">
-                                                    <Edit className="w-3.5 h-3.5" />
-                                                    Edit
+                                                    size="icon"
+                                                    onClick={() => handleDelete(blog)}
+                                                    className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50"
+                                                    title="Delete Article">
+                                                    <Trash2 className="w-4 h-4" />
                                                 </Button>
-                                            </Link>
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => handleDelete(blog)}
-                                                className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50"
-                                                title="Delete Article">
-                                                <Trash2 className="w-4 h-4" />
-                                            </Button>
-                                        </div>
-                                    </TableCell>
-                                </TableRow>
-                            ))
+                                            </div>
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })
                         )}
                     </TableBody>
                 </Table>

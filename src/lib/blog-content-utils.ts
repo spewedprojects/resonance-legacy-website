@@ -690,3 +690,51 @@ export function applyMarkdownList(
         });
     });
 }
+
+export const POPOUT_CHANNEL_NAME = "resonance_blog_editor_sync";
+
+export interface PopoutEditorState {
+    key: string;
+    content: string;
+    title: string;
+    status: "draft" | "published";
+    updatedAt: number;
+}
+
+export type PopoutChannelMessage =
+    | { type: "INIT_STATE"; state: PopoutEditorState }
+    | { type: "CONTENT_UPDATE"; key: string; content: string }
+    | { type: "POPOUT_READY"; key: string }
+    | { type: "POPOUT_CLOSED"; key: string }
+    | { type: "REQUEST_CLOSE"; key: string };
+
+export const popoutStorageKey = (key: string) => `resonance_blog_popout_${key}`;
+
+export function readPopoutSnapshot(key: string): PopoutEditorState | null {
+    if (typeof window === "undefined") return null;
+    try {
+        const raw = localStorage.getItem(popoutStorageKey(key));
+        if (!raw) return null;
+        return JSON.parse(raw) as PopoutEditorState;
+    } catch {
+        return null;
+    }
+}
+
+export function writePopoutSnapshot(state: PopoutEditorState): void {
+    if (typeof window === "undefined") return;
+    try {
+        localStorage.setItem(popoutStorageKey(state.key), JSON.stringify(state));
+    } catch {
+        // Ignore storage quota errors; BroadcastChannel still syncs in-memory.
+    }
+}
+
+export function removePopoutSnapshot(key: string): void {
+    if (typeof window === "undefined") return;
+    try {
+        localStorage.removeItem(popoutStorageKey(key));
+    } catch {
+        // ignore
+    }
+}

@@ -18,6 +18,7 @@ import Blog from "./pages/Blog";
 import BlogPost from "./pages/BlogPost";
 import BlogList from "./pages/admin/BlogList";
 import BlogEditor from "./pages/admin/BlogEditor";
+import BlogEditorPopout from "./pages/admin/BlogEditorPopout";
 import ManageTeam from "./pages/admin/ManageTeam";
 import ManageAdvisory from "./pages/admin/ManageAdvisory";
 import ManageContact from "./pages/admin/ManageContact";
@@ -47,7 +48,7 @@ const App = () => {
                 sessionStorage.removeItem("spa_redirect_path");
                 window.history.replaceState(null, "", redirectPath);
             }
-        } catch (e) {
+        } catch {
             // Ignore in restricted environments
         }
     }, []);
@@ -68,6 +69,8 @@ const App = () => {
                     <Route path="/login" element={<Login />} />
                     <Route path="/blog" element={<Blog />} />
                     <Route path="/blog/:slug" element={<BlogPost />} />
+
+                    <Route path="/admin/blogs/popout" element={<BlogEditorPopout />} />
 
                     <Route path="/admin" element={<AdminLayout />}>
                         <Route index element={<Dashboard />} />

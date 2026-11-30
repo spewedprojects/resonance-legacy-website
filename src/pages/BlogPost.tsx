@@ -3,14 +3,14 @@ import { Calendar, User, ArrowLeft, Tag } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
 import Footer from "@/components/Footer";
-import { useSiteBlogs } from "@/lib/siteData";
+import { useSiteBlogs, isBlogPublished } from "@/lib/siteData";
 import { sanitizeBlogHtml } from "@/lib/blog-content-utils";
 
 const BlogPost = () => {
     const { slug } = useParams();
     const blogs = useSiteBlogs();
 
-    const blog = blogs.find((b) => b.slug === slug);
+    const blog = blogs.find((b) => b.slug === slug && isBlogPublished(b));
 
     if (!blog) {
         return (

@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useState, useEffect, useRef } from "react";
+import { useParams, useNavigate, Link } from "react-router-dom";
 import {
     ArrowLeft,
     Save,
@@ -9,6 +9,12 @@ import {
     FileText,
     Tag,
     User,
+    Globe,
+    EyeOff,
+    Eye,
+    ExternalLink,
+    FileEdit,
+    ArrowDownToLine,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,9 +26,17 @@ import {
     getStoredBlogs,
     saveSingleBlog,
     BlogPost,
+    BlogStatus,
     processImageFile,
 } from "@/lib/siteData";
-import { stripHtmlToText } from "@/lib/blog-content-utils";
+import {
+    POPOUT_CHANNEL_NAME,
+    readPopoutSnapshot,
+    removePopoutSnapshot,
+    stripHtmlToText,
+    writePopoutSnapshot,
+    type PopoutChannelMessage,
+} from "@/lib/blog-content-utils";
 
 const BlogEditor = () => {
     const { id } = useParams();
@@ -39,11 +53,21 @@ const BlogEditor = () => {
         author: "Resonance Team",
         image: "",
         tags: ["Skill Development", "Insights"],
+        status: "draft",
     });
 
     const [tagInput, setTagInput] = useState("Skill Development, Insights");
     const [isSaving, setIsSaving] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
+    const [isPoppedOut, setIsPoppedOut] = useState(false);
+
+    const [popoutKey] = useState(() =>
+        id ? `blog-${id}` : `blog-new-${Date.now().toString(36)}`,
+    );
+    const popupWindowRef = useRef<Window | null>(null);
+    const channelRef = useRef<BroadcastChannel | null>(null);
+    const latestFormRef = useRef(formData);
+    latestFormRef.current = formData;
 
     useEffect(() => {
         if (isEditing) {
@@ -60,11 +84,117 @@ const BlogEditor = () => {
                     author: found.author || "Resonance Team",
                     image: found.image || "",
                     tags: found.tags || [],
+                    status: found.status === "draft" ? "draft" : "published",
                 });
                 setTagInput((found.tags || []).join(", "));
             }
         }
     }, [id, isEditing]);
+
+    useEffect(() => {
+        const channel =
+            typeof BroadcastChannel !== "undefined"
+                ? new BroadcastChannel(POPOUT_CHANNEL_NAME)
+                : null;
+        channelRef.current = channel;
+
+        if (channel) {
+            channel.onmessage = (event: MessageEvent<PopoutChannelMessage>) => {
+                const msg = event.data;
+                if (!msg) return;
+
+                if (msg.type === "POPOUT_READY" && msg.key === popoutKey) {
+                    const curr = latestFormRef.current;
+                    channel.postMessage({
+                        type: "INIT_STATE",
+                        state: {
+                            key: popoutKey,
+                            content: curr.content,
+                            title: curr.title || "Untitled Article",
+                            status: curr.status === "draft" ? "draft" : "published",
+                            updatedAt: Date.now(),
+                        },
+                    } satisfies PopoutChannelMessage);
+                } else if (msg.type === "CONTENT_UPDATE" && msg.key === popoutKey) {
+                    setFormData((prev) => ({ ...prev, content: msg.content }));
+                } else if (msg.type === "POPOUT_CLOSED" && msg.key === popoutKey) {
+                    const finalSnap = readPopoutSnapshot(popoutKey);
+                    if (finalSnap && finalSnap.content !== undefined) {
+                        setFormData((prev) => ({ ...prev, content: finalSnap.content }));
+                    }
+                    popupWindowRef.current = null;
+                    setIsPoppedOut(false);
+                }
+            };
+        }
+
+        return () => {
+            channel?.close();
+            channelRef.current = null;
+        };
+    }, [popoutKey]);
+
+    useEffect(() => {
+        if (!isPoppedOut) return;
+        const interval = window.setInterval(() => {
+            if (!popupWindowRef.current || popupWindowRef.current.closed) {
+                const finalSnap = readPopoutSnapshot(popoutKey);
+                if (finalSnap && finalSnap.content !== undefined) {
+                    setFormData((prev) => ({ ...prev, content: finalSnap.content }));
+                }
+                popupWindowRef.current = null;
+                setIsPoppedOut(false);
+            }
+        }, 400);
+        return () => window.clearInterval(interval);
+    }, [isPoppedOut, popoutKey]);
+
+    useEffect(() => {
+        return () => {
+            if (popupWindowRef.current && !popupWindowRef.current.closed) {
+                popupWindowRef.current.close();
+            }
+            removePopoutSnapshot(popoutKey);
+        };
+    }, [popoutKey]);
+
+    const handlePopOut = () => {
+        writePopoutSnapshot({
+            key: popoutKey,
+            content: formData.content,
+            title: formData.title || "Untitled Article",
+            status: formData.status === "draft" ? "draft" : "published",
+            updatedAt: Date.now(),
+        });
+        const win = window.open(
+            `/admin/blogs/popout?key=${encodeURIComponent(popoutKey)}`,
+            `resonance_blog_editor_${popoutKey}`,
+            "popup=yes,width=1240,height=860,menubar=no,toolbar=no,location=no,status=no,resizable=yes,scrollbars=yes",
+        );
+        if (!win || win.closed) {
+            toast.error("Pop-up was blocked. Please allow pop-ups for this site and try again.");
+            return;
+        }
+        popupWindowRef.current = win;
+        setIsPoppedOut(true);
+        win.focus();
+    };
+
+    const handleDockBack = () => {
+        channelRef.current?.postMessage({
+            type: "REQUEST_CLOSE",
+            key: popoutKey,
+        } satisfies PopoutChannelMessage);
+        if (popupWindowRef.current && !popupWindowRef.current.closed) {
+            popupWindowRef.current.close();
+        }
+        const finalSnap = readPopoutSnapshot(popoutKey);
+        if (finalSnap && finalSnap.content !== undefined) {
+            setFormData((prev) => ({ ...prev, content: finalSnap.content }));
+        }
+        popupWindowRef.current = null;
+        setIsPoppedOut(false);
+    };
 
     const handleChange = (
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -105,9 +235,10 @@ const BlogEditor = () => {
 
     const plainBodyText = stripHtmlToText(formData.content);
 
-    const handleSave = async (e: React.FormEvent) => {
-        e.preventDefault();
-
+    const saveBlogWithStatus = async (
+        targetStatus: BlogStatus,
+        { redirectToList }: { redirectToList: boolean },
+    ) => {
         if (!formData.title.trim()) {
             toast.error("Please enter a blog post title");
             return;
@@ -137,12 +268,14 @@ const BlogEditor = () => {
             formData.subtitle.trim() ||
             fallbackExcerpt;
 
+        const targetId = isEditing ? id : `blog-${Date.now()}`;
         const blogPayload = {
             ...formData,
-            _id: isEditing ? id : undefined,
+            _id: targetId,
             subtitle: formData.subtitle.trim(),
             excerpt: autoExcerpt,
             tags: parsedTags,
+            status: targetStatus,
         };
 
         try {
@@ -160,10 +293,30 @@ const BlogEditor = () => {
                 console.info("Saved locally to browser store (backend sync optional).");
             }
 
-            toast.success(
-                `Blog post "${formData.title}" ${isEditing ? "updated" : "published"} successfully!`,
-            );
-            navigate("/admin/blogs");
+            setFormData((prev) => ({ ...prev, _id: targetId!, status: targetStatus }));
+
+            if (targetStatus === "draft") {
+                toast.success(
+                    isEditing && formData.status === "published"
+                        ? `"${formData.title}" unpublished and moved to Drafts.`
+                        : `Draft "${formData.title}" saved!`,
+                );
+                if (!isEditing && !redirectToList) {
+                    navigate(`/admin/blogs/edit/${targetId}`, { replace: true });
+                    return;
+                }
+            } else {
+                toast.success(
+                    `Blog post "${formData.title}" ${isEditing && formData.status === "published" ? "updated" : "published"} successfully!`,
+                );
+            }
+
+            if (redirectToList) {
+                if (popupWindowRef.current && !popupWindowRef.current.closed) {
+                    popupWindowRef.current.close();
+                }
+                navigate("/admin/blogs");
+            }
         } catch (err) {
             console.error(err);
             toast.error("Failed to save blog post");
@@ -172,15 +325,30 @@ const BlogEditor = () => {
         }
     };
 
+    const handleFormSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const statusToSave =
+            formData.status === "draft" && !isEditing
+                ? "published"
+                : formData.status === "draft"
+                  ? "draft"
+                  : "published";
+        await saveBlogWithStatus(statusToSave, {
+            redirectToList: statusToSave === "published",
+        });
+    };
+
     const wordCount = plainBodyText
         ? plainBodyText.split(/\s+/).filter(Boolean).length
         : 0;
     const readTimeEstimate = Math.max(1, Math.ceil(wordCount / 200));
 
+    const isDraft = formData.status === "draft";
+
     return (
         <div className="max-w-5xl mx-auto space-y-6">
             {/* Top Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-100 shadow-sm">
                 <div className="flex items-center gap-3">
                     <Button
                         type="button"
@@ -191,45 +359,120 @@ const BlogEditor = () => {
                         <ArrowLeft className="w-5 h-5 text-slate-700" />
                     </Button>
                     <div>
-                        <h1 className="text-xl md:text-2xl font-bold text-blue-950 flex items-center gap-2">
+                        <h1 className="text-xl md:text-2xl font-bold text-blue-950 flex flex-wrap items-center gap-2">
                             <FileText className="w-6 h-6 text-orange-500" />
-                            {isEditing ? "Edit Blog Article" : "Create New Blog Post"}
+                            <span>{isEditing ? "Edit Blog Article" : "Create New Blog Post"}</span>
+                            <span
+                                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                                    isDraft
+                                        ? "bg-amber-100 text-amber-800 border border-amber-200"
+                                        : "bg-emerald-100 text-emerald-800 border border-emerald-200"
+                                }`}>
+                                {isDraft ? (
+                                    <>
+                                        <FileEdit className="w-3 h-3" />
+                                        Draft (Hidden from Public)
+                                    </>
+                                ) : (
+                                    <>
+                                        <Globe className="w-3 h-3" />
+                                        Published Live
+                                    </>
+                                )}
+                            </span>
                         </h1>
                         <p className="text-xs text-slate-500 mt-0.5">
-                            Visual, Markdown (with pipe tables), & HTML editor — supports Word/Excel paste and body image widths.
+                            Visual, Markdown (with pipe tables), & HTML editor — supports Word/Excel paste, pop-out window, and body image widths.
                         </p>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2 self-end lg:self-center">
                     <Button
                         type="button"
                         variant="outline"
                         onClick={() => navigate("/admin/blogs")}
                         className="rounded-xl text-xs">
-                        Cancel
+                        Back to List
                     </Button>
-                    <Button
-                        onClick={handleSave}
-                        disabled={isSaving}
-                        className="bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white rounded-xl shadow-md text-xs font-semibold flex items-center gap-2">
-                        {isSaving ? (
-                            <>
-                                <Loader2 className="w-4 h-4 animate-spin" />
-                                Saving...
-                            </>
-                        ) : (
-                            <>
-                                <Save className="w-4 h-4" />
-                                {isEditing ? "Update Article" : "Publish Article"}
-                            </>
-                        )}
-                    </Button>
+
+                    {isEditing && !isDraft && (
+                        <Link to={`/blog/${formData.slug}`} target="_blank">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                className="rounded-xl text-xs font-semibold text-blue-700 border-blue-200 hover:bg-blue-50 flex items-center gap-1.5">
+                                <Eye className="w-3.5 h-3.5" />
+                                View Live
+                                <ExternalLink className="w-3 h-3 text-blue-500" />
+                            </Button>
+                        </Link>
+                    )}
+
+                    {isDraft ? (
+                        <>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={isSaving}
+                                onClick={() => saveBlogWithStatus("draft", { redirectToList: false })}
+                                className="rounded-xl text-xs font-semibold border-amber-300 text-amber-800 hover:bg-amber-50 flex items-center gap-1.5">
+                                <Save className="w-3.5 h-3.5" />
+                                Save Draft
+                            </Button>
+                            <Button
+                                type="button"
+                                disabled={isSaving}
+                                onClick={() => saveBlogWithStatus("published", { redirectToList: true })}
+                                className="bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white rounded-xl shadow-md text-xs font-semibold flex items-center gap-1.5">
+                                {isSaving ? (
+                                    <>
+                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                        Saving...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Globe className="w-4 h-4" />
+                                        Publish Article
+                                    </>
+                                )}
+                            </Button>
+                        </>
+                    ) : (
+                        <>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={isSaving}
+                                onClick={() => saveBlogWithStatus("draft", { redirectToList: false })}
+                                className="rounded-xl text-xs font-semibold border-amber-300 text-amber-800 hover:bg-amber-50 flex items-center gap-1.5">
+                                <EyeOff className="w-3.5 h-3.5" />
+                                Unpublish to Draft
+                            </Button>
+                            <Button
+                                type="button"
+                                disabled={isSaving}
+                                onClick={() => saveBlogWithStatus("published", { redirectToList: true })}
+                                className="bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white rounded-xl shadow-md text-xs font-semibold flex items-center gap-1.5">
+                                {isSaving ? (
+                                    <>
+                                        <Loader2 className="w-4 h-4 animate-spin" />
+                                        Saving...
+                                    </>
+                                ) : (
+                                    <>
+                                        <Save className="w-4 h-4" />
+                                        Update Published
+                                    </>
+                                )}
+                            </Button>
+                        </>
+                    )}
                 </div>
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSave} className="space-y-6">
+            <form onSubmit={handleFormSubmit} className="space-y-6">
                 <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-100 space-y-5">
                     <div>
                         <Label
@@ -327,7 +570,7 @@ const BlogEditor = () => {
                                 Article Body & Formatting
                             </h2>
                             <p className="text-xs text-slate-500">
-                                Write visually, switch to Markdown or HTML anytime, or paste formatted tables and docs from Word / Excel.
+                                Write visually, switch to Markdown or HTML anytime, or pop out the editor into its own dedicated window.
                             </p>
                         </div>
                         <div className="text-xs text-slate-400 flex items-center gap-3">
@@ -341,16 +584,52 @@ const BlogEditor = () => {
                         </div>
                     </div>
 
-                    <RichBlogEditor
-                        value={formData.content}
-                        onChange={(nextHtml) =>
-                            setFormData((prev) => ({
-                                ...prev,
-                                content: nextHtml,
-                            }))
-                        }
-                        onUploadImage={(file) => processImageFile(file, 1600, 0.9, true)}
-                    />
+                    {isPoppedOut ? (
+                        <div className="rounded-xl border-2 border-dashed border-blue-200 bg-blue-50/40 p-10 text-center space-y-4">
+                            <div className="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center mx-auto">
+                                <ExternalLink className="w-6 h-6" />
+                            </div>
+                            <div className="space-y-1 max-w-md mx-auto">
+                                <h3 className="text-sm font-bold text-blue-950">
+                                    Editor is open in a standalone window
+                                </h3>
+                                <p className="text-xs text-slate-600 leading-relaxed">
+                                    Changes you make in the popped-out window sync live here automatically ({wordCount} words synced).
+                                </p>
+                            </div>
+                            <div className="flex flex-wrap items-center justify-center gap-2.5">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => popupWindowRef.current?.focus()}
+                                    className="rounded-xl text-xs font-semibold border-blue-300 text-blue-700 bg-white hover:bg-blue-50">
+                                    <ExternalLink className="w-3.5 h-3.5 mr-1.5" />
+                                    Focus Pop-Out Window
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={handleDockBack}
+                                    className="rounded-xl text-xs font-semibold bg-blue-700 hover:bg-blue-800 text-white">
+                                    <ArrowDownToLine className="w-3.5 h-3.5 mr-1.5" />
+                                    Dock Editor Back Inline
+                                </Button>
+                            </div>
+                        </div>
+                    ) : (
+                        <RichBlogEditor
+                            value={formData.content}
+                            onChange={(nextHtml) =>
+                                setFormData((prev) => ({
+                                    ...prev,
+                                    content: nextHtml,
+                                }))
+                            }
+                            onUploadImage={(file) => processImageFile(file, 1600, 0.9, true)}
+                            onPopOut={handlePopOut}
+                        />
+                    )}
                 </div>
 
                 {/* Featured Image & Excerpt */}
@@ -433,14 +712,30 @@ const BlogEditor = () => {
                             />
                         </div>
 
-                        <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-                            <span>Status: Ready to publish</span>
-                            <Button
-                                type="submit"
-                                disabled={isSaving}
-                                className="bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-semibold">
-                                {isEditing ? "Save Changes" : "Publish Post"}
-                            </Button>
+                        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                            <span>
+                                Status:{" "}
+                                <strong className={isDraft ? "text-amber-700" : "text-emerald-700"}>
+                                    {isDraft ? "Draft (Private)" : "Published (Live)"}
+                                </strong>
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    disabled={isSaving}
+                                    onClick={() => saveBlogWithStatus("draft", { redirectToList: false })}
+                                    className="rounded-xl text-xs font-semibold border-amber-200 text-amber-800 hover:bg-amber-50">
+                                    {isDraft ? "Save Draft" : "Unpublish to Draft"}
+                                </Button>
+                                <Button
+                                    type="button"
+                                    disabled={isSaving}
+                                    onClick={() => saveBlogWithStatus("published", { redirectToList: true })}
+                                    className="bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-semibold">
+                                    {isDraft ? "Publish Article" : "Update Published"}
+                                </Button>
+                            </div>
                         </div>
                     </div>
                 </div>

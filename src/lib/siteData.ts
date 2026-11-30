@@ -70,6 +70,8 @@ export interface Program {
     gradient: string;
 }
 
+export type BlogStatus = "draft" | "published";
+
 export interface BlogPost {
     _id: string;
     title: string;
@@ -80,7 +82,12 @@ export interface BlogPost {
     author: string;
     image: string;
     tags: string[];
+    status?: BlogStatus;
     createdAt: string;
+}
+
+export function isBlogPublished(blog: Pick<BlogPost, "status">): boolean {
+    return blog.status !== "draft";
 }
 
 export interface Enquiry {
@@ -1174,8 +1181,9 @@ export const saveStoredBlogs = (blogs: BlogPost[]) => {
 
 export const saveSingleBlog = (blog: Omit<BlogPost, "_id" | "createdAt"> & { _id?: string }) => {
     const blogs = getStoredBlogs();
+    const exists = Boolean(blog._id && blogs.some((b) => b._id === blog._id));
     let updated: BlogPost[];
-    if (blog._id) {
+    if (exists) {
         updated = blogs.map((b) =>
             b._id === blog._id
                 ? {
@@ -1189,7 +1197,7 @@ export const saveSingleBlog = (blog: Omit<BlogPost, "_id" | "createdAt"> & { _id
     } else {
         const newPost: BlogPost = {
             ...blog,
-            _id: `blog-${Date.now()}`,
+            _id: blog._id || `blog-${Date.now()}`,
             createdAt: new Date().toISOString(),
         };
         updated = [newPost, ...blogs];
