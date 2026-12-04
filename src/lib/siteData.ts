@@ -113,6 +113,58 @@ export interface Album {
 export interface SiteSettings {
     showTeamOnHome: boolean;
     showTeamOnAbout: boolean;
+    erpUrl?: string;
+}
+
+export function normalizeErpUrl(raw?: string | null): {
+    url: string;
+    error?: string;
+} {
+    const trimmed = (raw ?? "").trim();
+    if (!trimmed) return { url: "" };
+
+    if (/^(javascript|vbscript|data):/i.test(trimmed)) {
+        return {
+            url: "",
+            error: "Unsafe URL scheme is not allowed.",
+        };
+    }
+
+    if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
+        if (/\s/.test(trimmed)) {
+            return { url: "", error: "Path must not contain spaces." };
+        }
+        return { url: trimmed };
+    }
+
+    const candidate = trimmed.startsWith("//")
+        ? `https:${trimmed}`
+        : /^https?:\/\//i.test(trimmed)
+          ? trimmed
+          : /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)
+            ? ""
+            : `https://${trimmed}`;
+
+    if (!candidate) {
+        return {
+            url: "",
+            error: "ERP link must use https://, http://, or start with /.",
+        };
+    }
+
+    try {
+        const parsed = new URL(candidate);
+        if (
+            (parsed.protocol !== "http:" && parsed.protocol !== "https:") ||
+            !parsed.hostname ||
+            /\s/.test(candidate)
+        ) {
+            return { url: "", error: "Please enter a valid http(s) URL." };
+        }
+        return { url: candidate };
+    } catch {
+        return { url: "", error: "Please enter a valid http(s) URL." };
+    }
 }
 
 export interface EventPartner {
@@ -586,6 +638,7 @@ export const DEFAULT_ALBUMS: Album[] = [
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     showTeamOnHome: false,
     showTeamOnAbout: true,
+    erpUrl: "",
 };
 
 export const DEFAULT_ENQUIRIES: Enquiry[] = [
@@ -2032,6 +2085,17 @@ export const getVisitorStats = (): VisitorStats => {
         // Fallback to default
     }
     return DEFAULT_VISITOR_STATS;
+};
+
+export const saveStoredVisitorStats = (stats: VisitorStats) => {
+    if (typeof window === "undefined") return;
+    try {
+        localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(stats));
+        notifyDataChange(STORAGE_KEYS.ANALYTICS);
+        syncToCloud(STORAGE_KEYS.ANALYTICS, stats);
+    } catch (e) {
+        console.error("Error saving analytics to localStorage", e);
+    }
 };
 
 export const recordVisitorHit = (): VisitorStats => {

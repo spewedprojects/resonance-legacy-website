@@ -1,8 +1,12 @@
 import { useEffect, useState } from "react";
-import { Menu, X, Calendar, ExternalLink } from "lucide-react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Menu, X } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { useSiteEventsConfig } from "@/lib/siteData";
+import {
+    useSiteEventsConfig,
+    useSiteSettings,
+    normalizeErpUrl,
+} from "@/lib/siteData";
 
 const navItems = [
     { id: "home", label: "Home", path: "/" },
@@ -16,8 +20,9 @@ const navItems = [
 const Navbar = () => {
     const location = useLocation();
     const eventsConfig = useSiteEventsConfig();
-    const portalUrl = eventsConfig.portalUrl || "https://events.theresonance.co.in";
-    const isExternalPortal = portalUrl.startsWith("http://") || portalUrl.startsWith("https://");
+    const settings = useSiteSettings();
+    const erpResolved = normalizeErpUrl(settings?.erpUrl);
+    const erpHref = !erpResolved.error && erpResolved.url ? erpResolved.url : "";
     const navigate = useNavigate();
     const [activeItem, setActiveItem] = useState<string>(() => {
         // derive initial from path
@@ -66,10 +71,41 @@ const Navbar = () => {
     const toggleMenu = () => setIsMenuOpen((o) => !o);
 
     const handleERPClick = () => {
+        setIsMenuOpen(false);
         toast.info("ERP Portal is currently under integration.", {
             description: "Staff and candidate ERP login will be enabled shortly.",
         });
     };
+
+    const erpClassName =
+        "ml-2 px-4 py-2.5 rounded-full font-bold text-xs bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white shadow-sm hover:shadow transition-all inline-flex items-center gap-1.5 cursor-pointer hover:scale-105 active:scale-95";
+
+    const renderErpButton = () =>
+        erpHref ? (
+            <a
+                href={erpHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setIsMenuOpen(false)}
+                className={erpClassName}
+                title={`Enterprise Resource Planning Portal (${erpHref})`}>
+                <span>ERP</span>
+                <span className="text-[9px] bg-white/25 px-1.5 py-0.5 rounded-full uppercase tracking-wider font-extrabold">
+                    Portal
+                </span>
+            </a>
+        ) : (
+            <button
+                type="button"
+                onClick={handleERPClick}
+                className={erpClassName}
+                title="Enterprise Resource Planning Portal">
+                <span>ERP</span>
+                <span className="text-[9px] bg-white/25 px-1.5 py-0.5 rounded-full uppercase tracking-wider font-extrabold">
+                    Portal
+                </span>
+            </button>
+        );
 
     return (
         <>
@@ -111,17 +147,8 @@ const Navbar = () => {
                             </button>
                         ))}
 
-                        {/* Desktop ERP Placeholder Button */}
-                        <button
-                            type="button"
-                            onClick={handleERPClick}
-                            className="ml-2 px-4 py-2.5 rounded-full font-bold text-xs bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white shadow-sm hover:shadow transition-all flex items-center gap-1.5 cursor-pointer hover:scale-105 active:scale-95"
-                            title="Enterprise Resource Planning Portal">
-                            <span>ERP</span>
-                            <span className="text-[9px] bg-white/25 px-1.5 py-0.5 rounded-full uppercase tracking-wider font-extrabold">
-                                Portal
-                            </span>
-                        </button>
+                        {/* Desktop ERP Button */}
+                        {renderErpButton()}
                     </div>
                 </div>
             </nav>
@@ -204,17 +231,8 @@ const Navbar = () => {
                             </button>
                         ))}
 
-                        {/* Mobile ERP Placeholder Button */}
-                        <button
-                            type="button"
-                            onClick={handleERPClick}
-                            className="ml-2 px-4 py-2.5 rounded-full font-bold text-xs bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white shadow-sm hover:shadow transition-all flex items-center gap-1.5 cursor-pointer hover:scale-105 active:scale-95"
-                            title="Enterprise Resource Planning Portal">
-                            <span>ERP</span>
-                            <span className="text-[9px] bg-white/25 px-1.5 py-0.5 rounded-full uppercase tracking-wider font-extrabold">
-                                Portal
-                            </span>
-                        </button>
+                        {/* Mobile ERP Button */}
+                        {renderErpButton()}
                     </div>
                 </div>
             </nav>

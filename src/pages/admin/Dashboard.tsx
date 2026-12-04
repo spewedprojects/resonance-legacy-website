@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/dialog";
 import {
     Mail,
-    Phone,
     Calendar,
     Users,
     Award,
@@ -21,9 +20,7 @@ import {
     BookOpen,
     ExternalLink,
     CheckCircle2,
-    Sparkles,
     Layers,
-    Images,
     Eye,
     Activity,
     Laptop,
@@ -31,21 +28,16 @@ import {
     ShieldCheck,
     LogOut,
     Flame,
-    Radio,
-    Clock,
     BarChart3,
     RotateCcw,
     TrendingUp,
     CalendarDays,
-    RefreshCw,
 } from "lucide-react";
 import {
     useSiteTeam,
     useSiteAdvisors,
-    useSiteContact,
     useSitePrograms,
     useSiteServices,
-    useSiteAlbums,
     useSiteEvents,
     useSiteBlogs,
     useSiteEnquiries,
@@ -60,10 +52,8 @@ import { toast } from "sonner";
 const Dashboard = () => {
     const team = useSiteTeam();
     const advisors = useSiteAdvisors();
-    const contact = useSiteContact();
     const programs = useSitePrograms();
     const services = useSiteServices();
-    const albums = useSiteAlbums();
     const events = useSiteEvents();
     const blogs = useSiteBlogs();
     const enquiries = useSiteEnquiries();
@@ -112,7 +102,6 @@ const Dashboard = () => {
     };
 
     const recentEnquiries = enquiries.slice(0, 3);
-    const newEnquiriesCount = enquiries.filter((e) => e.status === "new").length;
 
     const handleRevokeSingle = (sessionId: string, deviceName: string) => {
         if (window.confirm(`Log out ${deviceName} remotely? That device will require logging in again.`)) {
@@ -305,7 +294,7 @@ const Dashboard = () => {
                         <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
                             <span className="text-xs text-gray-500">Offerings</span>
                             <Link
-                                to="/admin/services"
+                                to="/admin/programs?tab=services"
                                 className="text-xs text-indigo-600 hover:text-indigo-700 font-semibold flex items-center gap-1">
                                 Manage <ArrowRight className="w-3 h-3" />
                             </Link>
@@ -382,7 +371,7 @@ const Dashboard = () => {
                         <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
                             <span className="text-xs text-gray-500">Distinguished</span>
                             <Link
-                                to="/admin/advisory"
+                                to="/admin/team?tab=advisory"
                                 className="text-xs text-amber-600 hover:text-amber-700 font-semibold flex items-center gap-1">
                                 Manage <ArrowRight className="w-3 h-3" />
                             </Link>

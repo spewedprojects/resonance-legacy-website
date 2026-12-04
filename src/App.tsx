@@ -19,15 +19,14 @@ import BlogPost from "./pages/BlogPost";
 import BlogList from "./pages/admin/BlogList";
 import BlogEditor from "./pages/admin/BlogEditor";
 import BlogEditorPopout from "./pages/admin/BlogEditorPopout";
-import ManageTeam from "./pages/admin/ManageTeam";
-import ManageAdvisory from "./pages/admin/ManageAdvisory";
+import ManageTeamAndAdvisory from "./pages/admin/ManageTeamAndAdvisory";
 import ManageContact from "./pages/admin/ManageContact";
-import ManagePrograms from "./pages/admin/ManagePrograms";
-import ManageServices from "./pages/admin/ManageServices";
+import ManageProgramsAndServices from "./pages/admin/ManageProgramsAndServices";
 import ManageGallery from "./pages/admin/ManageGallery";
 import ManageEvents from "./pages/admin/ManageEvents";
 import EventEditor from "./pages/admin/EventEditor";
 import Enquiries from "./pages/admin/Enquiries";
+import AdminSettings from "./pages/admin/AdminSettings";
 import Events from "./pages/Events";
 import EventDetail from "./pages/EventDetail";
 
@@ -74,19 +73,20 @@ const App = () => {
 
                     <Route path="/admin" element={<AdminLayout />}>
                         <Route index element={<Dashboard />} />
-                        <Route path="programs" element={<ManagePrograms />} />
-                        <Route path="services" element={<ManageServices />} />
+                        <Route path="programs" element={<ManageProgramsAndServices />} />
+                        <Route path="services" element={<ManageProgramsAndServices />} />
                         <Route path="gallery" element={<ManageGallery />} />
                         <Route path="events" element={<ManageEvents />} />
                         <Route path="events/new" element={<EventEditor />} />
                         <Route path="events/edit/:id" element={<EventEditor />} />
-                        <Route path="team" element={<ManageTeam />} />
-                        <Route path="advisory" element={<ManageAdvisory />} />
+                        <Route path="team" element={<ManageTeamAndAdvisory />} />
+                        <Route path="advisory" element={<ManageTeamAndAdvisory />} />
                         <Route path="contact" element={<ManageContact />} />
                         <Route path="enquiries" element={<Enquiries />} />
                         <Route path="blogs" element={<BlogList />} />
                         <Route path="blogs/new" element={<BlogEditor />} />
                         <Route path="blogs/edit/:id" element={<BlogEditor />} />
+                        <Route path="settings" element={<AdminSettings />} />
                     </Route>
                     {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                     <Route path="*" element={<NotFound />} />
