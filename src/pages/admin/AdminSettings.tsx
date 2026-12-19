@@ -50,8 +50,13 @@ import {
     ChevronRight,
     ChevronsDownUp,
     ChevronsUpDown,
+    Megaphone,
+    FileText,
+    Scale,
+    Save,
 } from "lucide-react";
 import { toast } from "sonner";
+import RichBlogEditor from "@/components/admin/RichBlogEditor";
 import {
     changePassword,
     resetPasswordWithMasterKey,
@@ -69,6 +74,7 @@ import {
     useSitePrograms,
     useSiteServices,
     useSiteSettings,
+    useSiteLegal,
     useSiteTeam,
     useSiteVisitorStats,
     useSiteSessions,
@@ -84,6 +90,7 @@ import {
     saveStoredPrograms,
     saveStoredServices,
     saveStoredSettings,
+    saveStoredLegal,
     saveStoredTeam,
     saveStoredVisitorStats,
     getStoredAdvisors,
@@ -96,9 +103,14 @@ import {
     getStoredPrograms,
     getStoredServices,
     getStoredSettings,
+    getStoredLegal,
     getStoredTeam,
     getVisitorStats,
     normalizeErpUrl,
+    normalizeSafeUrl,
+    processImageFile,
+    buildDefaultPrivacyPolicyHtml,
+    buildDefaultTermsHtml,
     type BlogPost,
     type Enquiry,
 } from "@/lib/siteData";
@@ -184,6 +196,7 @@ const AdminSettings: React.FC = () => {
     const services = useSiteServices();
     const albums = useSiteAlbums();
     const settings = useSiteSettings();
+    const legal = useSiteLegal();
     const eventsConfig = useSiteEventsConfig();
     const events = useSiteEvents();
     const blogs = useSiteBlogs();
@@ -231,6 +244,171 @@ const AdminSettings: React.FC = () => {
         });
         setErpUrlInput("");
         toast.info("ERP Portal link cleared. Default integration notice restored.");
+    };
+
+    // Announcement Strip & Default Social Share (OG) Image state
+    const [announcementTextInput, setAnnouncementTextInput] = useState(
+        settings.announcementText || "",
+    );
+    const [announcementUrlInput, setAnnouncementUrlInput] = useState(
+        settings.announcementUrl || "",
+    );
+    const [ogImageInput, setOgImageInput] = useState(settings.defaultOgImage || "");
+
+    useEffect(() => {
+        setAnnouncementTextInput(settings.announcementText || "");
+        setAnnouncementUrlInput(settings.announcementUrl || "");
+        setOgImageInput(settings.defaultOgImage || "");
+    }, [settings.announcementText, settings.announcementUrl, settings.defaultOgImage]);
+
+    const handleSaveAnnouncement = (e: React.FormEvent) => {
+        e.preventDefault();
+        const trimmedText = announcementTextInput.trim();
+        if (trimmedText.length > 220) {
+            toast.error("Announcement text must be 220 characters or fewer.");
+            return;
+        }
+        const resolvedUrl = normalizeSafeUrl(announcementUrlInput, {
+            label: "Announcement link",
+            allowHash: true,
+        });
+        if (resolvedUrl.error) {
+            toast.error(resolvedUrl.error);
+            return;
+        }
+        saveStoredSettings({
+            ...settings,
+            announcementText: trimmedText,
+            announcementUrl: resolvedUrl.url,
+        });
+        setAnnouncementTextInput(trimmedText);
+        setAnnouncementUrlInput(resolvedUrl.url);
+        toast.success(
+            trimmedText
+                ? "Announcement strip saved and live across public pages!"
+                : "Announcement strip hidden.",
+        );
+    };
+
+    const handleClearAnnouncement = () => {
+        saveStoredSettings({
+            ...settings,
+            announcementText: "",
+            announcementUrl: "",
+        });
+        setAnnouncementTextInput("");
+        setAnnouncementUrlInput("");
+        toast.info("Announcement strip cleared.");
+    };
+
+    const handleSaveOgImage = (e: React.FormEvent) => {
+        e.preventDefault();
+        const trimmed = ogImageInput.trim();
+        if (trimmed.startsWith("data:")) {
+            toast.error("Social share image must be a hosted path (/media/...) or http(s) URL.");
+            return;
+        }
+        const resolved = normalizeSafeUrl(trimmed, {
+            label: "Default share image",
+        });
+        if (resolved.error) {
+            toast.error(resolved.error);
+            return;
+        }
+        saveStoredSettings({
+            ...settings,
+            defaultOgImage: resolved.url,
+        });
+        setOgImageInput(resolved.url);
+        toast.success(
+            resolved.url
+                ? "Default social share (OG) image updated!"
+                : "Default share image cleared (falls back to site logo).",
+        );
+    };
+
+    // Legal Pages (Privacy Policy & Terms of Use) editor modal state
+    const [editingLegalDoc, setEditingLegalDoc] = useState<"privacy" | "terms" | null>(null);
+    const [legalDraftTitle, setLegalDraftTitle] = useState("");
+    const [legalDraftUpdated, setLegalDraftUpdated] = useState("");
+    const [legalDraftHtml, setLegalDraftHtml] = useState("");
+
+    const openLegalEditor = (doc: "privacy" | "terms") => {
+        if (doc === "privacy") {
+            setLegalDraftTitle(legal.privacyPolicyTitle?.trim() || "Privacy Policy");
+            setLegalDraftUpdated(legal.privacyPolicyUpdated?.trim() || "December 2026");
+            setLegalDraftHtml(
+                legal.privacyPolicyContent?.trim() || buildDefaultPrivacyPolicyHtml(contact),
+            );
+        } else {
+            setLegalDraftTitle(legal.termsTitle?.trim() || "Terms of Use");
+            setLegalDraftUpdated(legal.termsUpdated?.trim() || "December 2026");
+            setLegalDraftHtml(
+                legal.termsContent?.trim() || buildDefaultTermsHtml(contact),
+            );
+        }
+        setEditingLegalDoc(doc);
+    };
+
+    const handleLoadDefaultLegalTemplate = () => {
+        if (!editingLegalDoc) return;
+        setLegalDraftHtml(
+            editingLegalDoc === "privacy"
+                ? buildDefaultPrivacyPolicyHtml(contact)
+                : buildDefaultTermsHtml(contact),
+        );
+        toast.info("Loaded default template into editor (click Save to publish).");
+    };
+
+    const handleRevertLegalToDefault = () => {
+        if (!editingLegalDoc) return;
+        const label = editingLegalDoc === "privacy" ? "Privacy Policy" : "Terms of Use";
+        if (
+            !window.confirm(
+                `Revert ${label} to the built-in dynamic template? Custom edits will be cleared.`,
+            )
+        ) {
+            return;
+        }
+        const updated =
+            editingLegalDoc === "privacy"
+                ? {
+                      ...legal,
+                      privacyPolicyTitle: "Privacy Policy",
+                      privacyPolicyUpdated: "December 2026",
+                      privacyPolicyContent: "",
+                  }
+                : {
+                      ...legal,
+                      termsTitle: "Terms of Use",
+                      termsUpdated: "December 2026",
+                      termsContent: "",
+                  };
+        saveStoredLegal(updated);
+        toast.success(`${label} reverted to built-in default template.`);
+        setEditingLegalDoc(null);
+    };
+
+    const handleSaveLegal = () => {
+        if (!editingLegalDoc) return;
+        const label = editingLegalDoc === "privacy" ? "Privacy Policy" : "Terms of Use";
+        const updated =
+            editingLegalDoc === "privacy"
+                ? {
+                      ...legal,
+                      privacyPolicyTitle: legalDraftTitle.trim() || "Privacy Policy",
+                      privacyPolicyUpdated: legalDraftUpdated.trim() || "December 2026",
+                      privacyPolicyContent: legalDraftHtml.trim(),
+                  }
+                : {
+                      ...legal,
+                      termsTitle: legalDraftTitle.trim() || "Terms of Use",
+                      termsUpdated: legalDraftUpdated.trim() || "December 2026",
+                      termsContent: legalDraftHtml.trim(),
+                  };
+        saveStoredLegal(updated);
+        toast.success(`${label} saved and published live!`);
+        setEditingLegalDoc(null);
     };
 
     // ================= 1. PASSWORD & SECURITY STATE (Copied from Login Framework) =================
@@ -355,6 +533,7 @@ const AdminSettings: React.FC = () => {
                 services,
                 albums,
                 settings,
+                legal,
                 eventsConfig,
                 events,
                 blogs,
@@ -369,6 +548,7 @@ const AdminSettings: React.FC = () => {
             services,
             albums,
             settings,
+            legal,
             eventsConfig,
             events,
             blogs,
@@ -525,6 +705,7 @@ const AdminSettings: React.FC = () => {
                     services: getStoredServices(),
                     albums: getStoredAlbums(),
                     settings: getStoredSettings(),
+                    legal: getStoredLegal(),
                     eventsConfig: getStoredEventsConfig(),
                     events: getStoredEvents(),
                     blogs: getStoredBlogs(),
@@ -639,6 +820,9 @@ const AdminSettings: React.FC = () => {
                 setRestoreProgress("Restoring site display & portal settings...");
                 if (sc.settings && typeof sc.settings === "object") {
                     saveStoredSettings(sc.settings);
+                }
+                if (sc.legal && typeof sc.legal === "object") {
+                    saveStoredLegal(sc.legal);
                 }
                 if (sc.eventsConfig && typeof sc.eventsConfig === "object") {
                     saveStoredEventsConfig(sc.eventsConfig);
@@ -798,11 +982,11 @@ const AdminSettings: React.FC = () => {
                 </div>
             </div>
 
-            {/* ================= TAB 1: PASSWORD & SECURITY ================= */}
+            {/* ================= TAB 1: GENERAL & SECURITY (2-Column Brick Layout) ================= */}
             {activeTab === "security" && (
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    {/* Login-Framework Password Card */}
-                    <div className="lg:col-span-6">
+                <div className="columns-1 lg:columns-2 gap-6">
+                    {/* Brick 1: Login-Framework Password Card */}
+                    <div className="break-inside-avoid mb-6">
                         <Card className="border-slate-200 bg-white rounded-2xl shadow-sm overflow-hidden relative">
                             {isSavingPwd && (
                                 <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-orange-500 via-blue-600 to-indigo-600 animate-pulse z-20" />
@@ -1090,9 +1274,8 @@ const AdminSettings: React.FC = () => {
                         </Card>
                     </div>
 
-                    {/* Right Column: ERP Link, Site Preferences & Connected Sessions */}
-                    <div className="lg:col-span-6 space-y-6">
-                        {/* ERP Portal Button Link Card */}
+                    {/* Brick 2: ERP Portal Button Link Card */}
+                    <div className="break-inside-avoid mb-6">
                         <Card className="bg-white rounded-2xl border-slate-200/80 shadow-sm overflow-hidden">
                             <CardHeader className="p-5 border-b border-slate-100 flex flex-row items-center justify-between gap-3">
                                 <div className="flex items-center gap-2.5">
@@ -1177,7 +1360,263 @@ const AdminSettings: React.FC = () => {
                                 </div>
                             </CardContent>
                         </Card>
+                    </div>
 
+                    {/* Brick 3: Legal Pages (Privacy Policy & Terms of Use) */}
+                    <div className="break-inside-avoid mb-6">
+                        <Card className="bg-white rounded-2xl border-slate-200/80 shadow-sm overflow-hidden">
+                            <CardHeader className="p-5 border-b border-slate-100">
+                                <div className="flex items-center gap-2.5">
+                                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+                                        <Scale className="w-4 h-4" />
+                                    </div>
+                                    <div>
+                                        <CardTitle className="text-base font-bold text-blue-950">
+                                            Legal Pages
+                                        </CardTitle>
+                                        <p className="text-xs text-slate-500 mt-0.5">
+                                            Edit Privacy Policy &amp; Terms of Use linked in the site footer
+                                        </p>
+                                    </div>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="p-5 space-y-3">
+                                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="text-sm font-bold text-blue-950 flex items-center gap-1.5">
+                                                <ShieldCheck className="w-4 h-4 text-blue-600 shrink-0" />
+                                                {legal.privacyPolicyTitle?.trim() || "Privacy Policy"}
+                                            </span>
+                                            <span
+                                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                                                    legal.privacyPolicyContent?.trim()
+                                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                        : "bg-slate-100 text-slate-600 border-slate-200"
+                                                }`}>
+                                                {legal.privacyPolicyContent?.trim() ? "Custom" : "Default"}
+                                            </span>
+                                        </div>
+                                        <p className="text-[11px] text-slate-500 mt-1">
+                                            /privacy-policy &middot; Updated {legal.privacyPolicyUpdated?.trim() || "December 2026"}
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <Link
+                                            to="/privacy-policy"
+                                            target="_blank"
+                                            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-blue-600 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+                                            <ExternalLink className="w-3 h-3" />
+                                            View
+                                        </Link>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            onClick={() => openLegalEditor("privacy")}
+                                            className="h-8 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-lg">
+                                            Edit
+                                        </Button>
+                                    </div>
+                                </div>
+
+                                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                    <div className="min-w-0">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <span className="text-sm font-bold text-blue-950 flex items-center gap-1.5">
+                                                <FileText className="w-4 h-4 text-orange-500 shrink-0" />
+                                                {legal.termsTitle?.trim() || "Terms of Use"}
+                                            </span>
+                                            <span
+                                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border ${
+                                                    legal.termsContent?.trim()
+                                                        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                        : "bg-slate-100 text-slate-600 border-slate-200"
+                                                }`}>
+                                                {legal.termsContent?.trim() ? "Custom" : "Default"}
+                                            </span>
+                                        </div>
+                                        <p className="text-[11px] text-slate-500 mt-1">
+                                            /terms &middot; Updated {legal.termsUpdated?.trim() || "December 2026"}
+                                        </p>
+                                    </div>
+                                    <div className="flex items-center gap-2 shrink-0">
+                                        <Link
+                                            to="/terms"
+                                            target="_blank"
+                                            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-blue-600 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white">
+                                            <ExternalLink className="w-3 h-3" />
+                                            View
+                                        </Link>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            onClick={() => openLegalEditor("terms")}
+                                            className="h-8 text-xs bg-orange-600 hover:bg-orange-700 text-white rounded-lg">
+                                            Edit
+                                        </Button>
+                                    </div>
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
+
+                    {/* Brick 4: Announcement Strip Card */}
+                    <div className="break-inside-avoid mb-6">
+                        <Card className="bg-white rounded-2xl border-slate-200/80 shadow-sm">
+                            <CardHeader className="p-5 border-b border-slate-100">
+                                <div className="flex items-start justify-between gap-3">
+                                    <div>
+                                        <CardTitle className="text-base font-bold text-blue-950 flex items-center gap-2">
+                                            <Megaphone className="w-5 h-5 text-orange-500" />
+                                            Top Announcement Strip
+                                        </CardTitle>
+                                        <p className="text-xs text-slate-500 mt-1">
+                                            Optional dismissible banner displayed above the navbar across public pages. Leave blank to hide.
+                                        </p>
+                                    </div>
+                                    <span
+                                        className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider shrink-0 border ${
+                                            settings.announcementText?.trim()
+                                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                                                : "bg-slate-100 text-slate-600 border-slate-200"
+                                        }`}>
+                                        {settings.announcementText?.trim() ? "Live" : "Hidden"}
+                                    </span>
+                                </div>
+                            </CardHeader>
+                            <CardContent className="p-5 space-y-4">
+                                <form onSubmit={handleSaveAnnouncement} className="space-y-3">
+                                    <div>
+                                        <div className="flex items-center justify-between mb-1">
+                                            <Label htmlFor="announcement-text" className="text-xs font-semibold text-slate-700">
+                                                Announcement Message
+                                            </Label>
+                                            <span className={`text-[10px] tabular-nums ${announcementTextInput.length > 200 ? "text-amber-600 font-semibold" : "text-slate-400"}`}>
+                                                {announcementTextInput.length}/220
+                                            </span>
+                                        </div>
+                                        <Input
+                                            id="announcement-text"
+                                            maxLength={220}
+                                            value={announcementTextInput}
+                                            onChange={(e) => setAnnouncementTextInput(e.target.value)}
+                                            placeholder="e.g. Registrations open for National Apprenticeship Conclave 2026!"
+                                            className="rounded-xl text-sm"
+                                        />
+                                    </div>
+                                    <div>
+                                        <Label htmlFor="announcement-url" className="text-xs font-semibold text-slate-700 mb-1 block">
+                                            Optional Link URL (https://, /events, or #section)
+                                        </Label>
+                                        <Input
+                                            id="announcement-url"
+                                            value={announcementUrlInput}
+                                            onChange={(e) => setAnnouncementUrlInput(e.target.value)}
+                                            placeholder="/events or https://..."
+                                            className="rounded-xl text-sm"
+                                        />
+                                    </div>
+                                    {announcementTextInput.trim() && (
+                                        <div className="rounded-xl px-4 py-2 text-xs font-medium text-white bg-gradient-to-r from-[#1e3d6a] via-[#2E5C9D] to-orange-600 flex items-center justify-center gap-2">
+                                            <Megaphone className="w-3.5 h-3.5 text-orange-200 shrink-0" />
+                                            <span className="truncate">{announcementTextInput.trim()}</span>
+                                        </div>
+                                    )}
+                                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                                        <Button
+                                            type="submit"
+                                            size="sm"
+                                            className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold">
+                                            Save Announcement
+                                        </Button>
+                                        {(settings.announcementText?.trim() || announcementTextInput.trim()) && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={handleClearAnnouncement}
+                                                className="text-xs text-slate-600 hover:text-red-600 rounded-xl">
+                                                <RotateCcw className="w-3 h-3 mr-1" />
+                                                Hide Strip
+                                            </Button>
+                                        )}
+                                    </div>
+                                </form>
+                            </CardContent>
+                        </Card>
+                    </div>
+
+                    {/* Brick 5: Default Social Share (OG) Image Card */}
+                    <div className="break-inside-avoid mb-6">
+                        <Card className="bg-white rounded-2xl border-slate-200/80 shadow-sm">
+                            <CardHeader className="p-5 border-b border-slate-100">
+                                <CardTitle className="text-base font-bold text-blue-950 flex items-center gap-2">
+                                    <ImageIcon className="w-5 h-5 text-blue-600" />
+                                    Default Social Share Image (OpenGraph)
+                                </CardTitle>
+                                <p className="text-xs text-slate-500 mt-1">
+                                    Fallback preview image URL synced across deployments for social link previews (WhatsApp, LinkedIn, X).
+                                </p>
+                            </CardHeader>
+                            <CardContent className="p-5 space-y-4">
+                                <div className="w-full aspect-[1200/630] max-w-md rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center relative">
+                                    {ogImageInput ? (
+                                        <img
+                                            src={ogImageInput}
+                                            alt="Default OpenGraph social share preview"
+                                            className="w-full h-full object-cover"
+                                        />
+                                    ) : (
+                                        <div className="text-center p-4 text-slate-400 text-xs space-y-1">
+                                            <ImageIcon className="w-7 h-7 mx-auto text-slate-300" />
+                                            <p className="font-semibold text-slate-500">Using default site logo fallback</p>
+                                            <p className="text-[11px]">Recommended: 1200 × 630 px (1.91:1)</p>
+                                        </div>
+                                    )}
+                                </div>
+
+                                <p className="text-[11px] text-slate-500">
+                                    Recommended: <strong>1200 × 630 px</strong> (1.91:1 ratio). Use a hosted JPG, PNG, or WebP URL (avoid SVG or inline base64 data URLs).
+                                </p>
+
+                                <form onSubmit={handleSaveOgImage} className="space-y-3">
+                                    <div>
+                                        <Label htmlFor="og-image-url" className="text-xs font-semibold text-slate-700 mb-1 block">
+                                            Hosted Image URL (/media/..., /api/media/..., or https://...)
+                                        </Label>
+                                        <Input
+                                            id="og-image-url"
+                                            value={ogImageInput}
+                                            onChange={(e) => setOgImageInput(e.target.value)}
+                                            placeholder="/media/share-banner.jpg or https://..."
+                                            className="rounded-xl text-xs"
+                                        />
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <Button
+                                            type="submit"
+                                            size="sm"
+                                            className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold">
+                                            Save Share Image
+                                        </Button>
+                                        {ogImageInput && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => setOgImageInput("")}
+                                                className="rounded-xl text-xs text-red-600 border-red-200 hover:bg-red-50">
+                                                Clear Field
+                                            </Button>
+                                        )}
+                                    </div>
+                                </form>
+                            </CardContent>
+                        </Card>
+                    </div>
+
+                    {/* Brick 6: Security Posture & Preferences */}
+                    <div className="break-inside-avoid mb-6">
                         <Card className="bg-white rounded-2xl border-slate-200/80 shadow-sm">
                             <CardHeader className="p-5 border-b border-slate-100">
                                 <CardTitle className="text-base font-bold text-blue-950 flex items-center gap-2">
@@ -1250,8 +1689,10 @@ const AdminSettings: React.FC = () => {
                                 </div>
                             </CardContent>
                         </Card>
+                    </div>
 
-                        {/* Connected Sessions Card */}
+                    {/* Brick 7: Connected Sessions Card */}
+                    <div className="break-inside-avoid mb-6">
                         <Card className="bg-white rounded-2xl border-slate-200/80 shadow-sm">
                             <CardHeader className="p-5 border-b border-slate-100 flex flex-row items-center justify-between">
                                 <div>
@@ -2521,6 +2962,109 @@ const AdminSettings: React.FC = () => {
                             </div>
                         </div>
                     )}
+                </DialogContent>
+            </Dialog>
+
+            {/* Legal Page Editor Modal (Privacy Policy / Terms of Use) */}
+            <Dialog
+                open={editingLegalDoc !== null}
+                onOpenChange={(open) => !open && setEditingLegalDoc(null)}>
+                <DialogContent className="max-w-5xl bg-white rounded-2xl p-6 max-h-[92vh] overflow-y-auto">
+                    <DialogHeader>
+                        <DialogTitle className="text-xl font-bold text-blue-950 flex items-center gap-2">
+                            <Scale className="w-5 h-5 text-blue-600" />
+                            Edit {editingLegalDoc === "privacy" ? "Privacy Policy" : "Terms of Use"}
+                        </DialogTitle>
+                        <DialogDescription className="text-xs text-slate-500">
+                            Changes go live immediately at{" "}
+                            <span className="font-mono text-slate-700">
+                                {editingLegalDoc === "privacy" ? "/privacy-policy" : "/terms"}
+                            </span>
+                            . Supports visual formatting, Markdown, HTML, and pasted Word documents.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-4 mt-2">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <Label htmlFor="legal-page-title" className="text-xs font-semibold text-slate-700">
+                                    Page Heading
+                                </Label>
+                                <Input
+                                    id="legal-page-title"
+                                    maxLength={160}
+                                    value={legalDraftTitle}
+                                    onChange={(e) => setLegalDraftTitle(e.target.value)}
+                                    placeholder={editingLegalDoc === "privacy" ? "Privacy Policy" : "Terms of Use"}
+                                    className="mt-1 rounded-xl text-sm"
+                                />
+                            </div>
+                            <div>
+                                <Label htmlFor="legal-page-updated" className="text-xs font-semibold text-slate-700">
+                                    Last Updated Label
+                                </Label>
+                                <Input
+                                    id="legal-page-updated"
+                                    maxLength={160}
+                                    value={legalDraftUpdated}
+                                    onChange={(e) => setLegalDraftUpdated(e.target.value)}
+                                    placeholder="e.g. December 2026"
+                                    className="mt-1 rounded-xl text-sm"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <Label className="text-xs font-semibold text-slate-700">
+                                    Document Content
+                                </Label>
+                                <button
+                                    type="button"
+                                    onClick={handleLoadDefaultLegalTemplate}
+                                    className="text-[11px] font-semibold text-blue-600 hover:underline">
+                                    Load Default Template
+                                </button>
+                            </div>
+                            <RichBlogEditor
+                                value={legalDraftHtml}
+                                onChange={setLegalDraftHtml}
+                                onUploadImage={(file) => processImageFile(file, 1200, 0.9, true)}
+                                placeholder="Write or paste your legal document here..."
+                            />
+                        </div>
+
+                        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={handleRevertLegalToDefault}
+                                className="rounded-xl text-xs text-slate-600 hover:text-red-600 hover:border-red-200">
+                                <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
+                                Revert to Built-in Default
+                            </Button>
+
+                            <div className="flex items-center gap-2">
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setEditingLegalDoc(null)}
+                                    className="rounded-xl text-xs">
+                                    Cancel
+                                </Button>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    onClick={handleSaveLegal}
+                                    className="rounded-xl text-xs bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4">
+                                    <Save className="w-3.5 h-3.5 mr-1.5" />
+                                    Save Legal Page
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
                 </DialogContent>
             </Dialog>
         </div>

@@ -52,6 +52,7 @@ const BlogEditor = () => {
         excerpt: "",
         author: "Resonance Team",
         image: "",
+        imageAlt: "",
         tags: ["Skill Development", "Insights"],
         status: "draft",
     });
@@ -83,6 +84,7 @@ const BlogEditor = () => {
                     excerpt: found.excerpt || "",
                     author: found.author || "Resonance Team",
                     image: found.image || "",
+                    imageAlt: found.imageAlt || "",
                     tags: found.tags || [],
                     status: found.status === "draft" ? "draft" : "published",
                 });
@@ -273,6 +275,7 @@ const BlogEditor = () => {
             ...formData,
             _id: targetId,
             subtitle: formData.subtitle.trim(),
+            imageAlt: (formData.imageAlt || "").trim(),
             excerpt: autoExcerpt,
             tags: parsedTags,
             status: targetStatus,
@@ -664,6 +667,9 @@ const BlogEditor = () => {
                         </div>
 
                         <div className="space-y-3">
+                            <p className="text-[11px] text-slate-500">
+                                Recommended: <strong>1200 × 630 px</strong> (min 1000 × 560 px, 16:9 / 1.91:1). JPG, PNG, WebP.
+                            </p>
                             <label className="cursor-pointer inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors shadow-sm">
                                 <Upload className="w-4 h-4" />
                                 Upload Image from Computer
@@ -687,6 +693,22 @@ const BlogEditor = () => {
                                     value={formData.image}
                                     onChange={handleChange}
                                     placeholder="https://images.unsplash.com/..."
+                                    className="text-xs"
+                                />
+                            </div>
+
+                            <div className="relative">
+                                <Label
+                                    htmlFor="imageAlt"
+                                    className="text-[11px] font-semibold text-slate-500 block mb-1">
+                                    Cover Image Alt Text (SEO &amp; Accessibility)
+                                </Label>
+                                <Input
+                                    id="imageAlt"
+                                    name="imageAlt"
+                                    value={formData.imageAlt || ""}
+                                    onChange={handleChange}
+                                    placeholder="Describe the cover photo (defaults to blog title)"
                                     className="text-xs"
                                 />
                             </div>

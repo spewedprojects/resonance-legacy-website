@@ -577,11 +577,28 @@ const Dashboard = () => {
                                             <span className="font-bold text-xs text-blue-950 truncate">
                                                 {e.name}
                                             </span>
-                                            {e.status === "new" && (
-                                                <span className="bg-orange-500 text-white text-[9px] font-bold px-1.5 py-0.2 rounded-full uppercase">
-                                                    New
-                                                </span>
-                                            )}
+                                            {(() => {
+                                                const st = e.status ?? "new";
+                                                const badge =
+                                                    st === "new"
+                                                        ? "bg-orange-500 text-white"
+                                                        : st === "in_progress"
+                                                          ? "bg-indigo-100 text-indigo-800"
+                                                          : st === "closed"
+                                                            ? "bg-emerald-100 text-emerald-800"
+                                                            : "bg-blue-100 text-blue-800";
+                                                const label =
+                                                    st === "in_progress"
+                                                        ? "In Progress"
+                                                        : st === "read" || st === "replied"
+                                                          ? "Contacted"
+                                                          : st;
+                                                return (
+                                                    <span className={`${badge} text-[9px] font-bold px-1.5 py-0.5 rounded-full uppercase`}>
+                                                        {label}
+                                                    </span>
+                                                );
+                                            })()}
                                         </div>
                                         <p className="text-[11px] text-gray-500 truncate mt-0.5">
                                             {e.email} {e.phone ? `• ${e.phone}` : ""}

@@ -1,25 +1,40 @@
 import { Mail, MapPin, Phone } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "../components/ui/button";
-import { useSiteContact, addEnquiry } from "@/lib/siteData";
+import {
+    useSiteContact,
+    addEnquiry,
+    CONTACT_TOPICS,
+    resolveContactTopic,
+} from "@/lib/siteData";
 import { toast } from "sonner";
 import { CheckCircle2, AlertCircle } from "lucide-react";
 
 const Contact = () => {
     const contact = useSiteContact();
+    const [searchParams] = useSearchParams();
+    const topicParam = searchParams.get("topic");
     const [form, setForm] = useState({
         name: "",
         email: "",
         phone: "",
+        topic: resolveContactTopic(topicParam),
         message: "",
     });
     const [submitting, setSubmitting] = useState(false);
     const [status, setStatus] = useState<null | "success" | "error">(null);
 
+    useEffect(() => {
+        if (topicParam) {
+            setForm((f) => ({ ...f, topic: resolveContactTopic(topicParam) }));
+        }
+    }, [topicParam]);
+
     const handleChange = (
-        e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
+        e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
     ) => {
         setForm((f) => ({ ...f, [e.target.name]: e.target.value }));
     };
@@ -58,7 +73,13 @@ const Contact = () => {
             }
 
             setStatus("success");
-            setForm({ name: "", email: "", phone: "", message: "" });
+            setForm({
+                name: "",
+                email: "",
+                phone: "",
+                topic: resolveContactTopic(topicParam),
+                message: "",
+            });
             toast.success("Thank you! Your enquiry has been received. Our team will contact you shortly.");
         } catch (err) {
             console.error("Error submitting form:", err);
@@ -215,21 +236,43 @@ const Contact = () => {
                                 </div>
                             </div>
 
-                            <div>
-                                <label
-                                    htmlFor="phone"
-                                    className="block text-sm font-medium text-gray-700 mb-1">
-                                    Phone
-                                </label>
-                                <input
-                                    id="phone"
-                                    name="phone"
-                                    type="tel"
-                                    value={form.phone}
-                                    onChange={handleChange}
-                                    placeholder="+91 63668 24350"
-                                    className="w-full rounded-xl border border-border px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                                />
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                <div>
+                                    <label
+                                        htmlFor="phone"
+                                        className="block text-sm font-medium text-gray-700 mb-1">
+                                        Phone
+                                    </label>
+                                    <input
+                                        id="phone"
+                                        name="phone"
+                                        type="tel"
+                                        value={form.phone}
+                                        onChange={handleChange}
+                                        placeholder="+91 63668 24350"
+                                        className="w-full rounded-xl border border-border px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                                    />
+                                </div>
+
+                                <div>
+                                    <label
+                                        htmlFor="topic"
+                                        className="block text-sm font-medium text-gray-700 mb-1">
+                                        Enquiry Topic
+                                    </label>
+                                    <select
+                                        id="topic"
+                                        name="topic"
+                                        value={form.topic}
+                                        onChange={handleChange}
+                                        className="w-full rounded-xl border border-border bg-white px-4 py-3 focus:outline-none focus:ring-2 focus:ring-orange-500">
+                                        {CONTACT_TOPICS.map((topic) => (
+                                            <option key={topic} value={topic}>
+                                                {topic}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
                             </div>
 
                             <div>

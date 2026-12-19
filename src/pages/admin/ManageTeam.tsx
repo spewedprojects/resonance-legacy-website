@@ -74,6 +74,7 @@ const ManageTeam: React.FC = () => {
     const [formContact, setFormContact] = useState("");
     const [formEmail, setFormEmail] = useState("");
     const [formImg, setFormImg] = useState<string | null>(null);
+    const [formImgAlt, setFormImgAlt] = useState("");
     const [formIsFormer, setFormIsFormer] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
 
@@ -94,6 +95,7 @@ const ManageTeam: React.FC = () => {
         setFormContact("");
         setFormEmail("");
         setFormImg(null);
+        setFormImgAlt("");
         setFormIsFormer(false);
         setIsDialogOpen(true);
     };
@@ -105,6 +107,7 @@ const ManageTeam: React.FC = () => {
         setFormContact(member.contact || "");
         setFormEmail(member.email || "");
         setFormImg(member.img || null);
+        setFormImgAlt(member.imgAlt || "");
         setFormIsFormer(Boolean(member.isFormer));
         setIsDialogOpen(true);
     };
@@ -151,6 +154,7 @@ const ManageTeam: React.FC = () => {
                           contact: formContact.trim() || null,
                           email: formEmail.trim() || null,
                           img: formImg,
+                          imgAlt: formImgAlt.trim() || undefined,
                           isFormer: formIsFormer,
                       }
                     : m,
@@ -164,6 +168,7 @@ const ManageTeam: React.FC = () => {
                 contact: formContact.trim() || null,
                 email: formEmail.trim() || null,
                 img: formImg,
+                imgAlt: formImgAlt.trim() || undefined,
                 isFormer: formIsFormer,
             };
             updated = [newMember, ...team];
@@ -592,6 +597,23 @@ const ManageTeam: React.FC = () => {
                                         Remove Photo
                                     </Button>
                                 )}
+                            </div>
+
+                            <p className="text-[11px] text-gray-500 mt-2 text-center">
+                                Recommended: <strong>400 × 400 px</strong> square (min 300 × 300 px). Keep faces centered for circle crop.
+                            </p>
+
+                            <div className="w-full mt-2">
+                                <Label htmlFor="memberImgAlt" className="text-[11px] font-semibold text-gray-600">
+                                    Photo Alt Text (optional)
+                                </Label>
+                                <Input
+                                    id="memberImgAlt"
+                                    value={formImgAlt}
+                                    onChange={(e) => setFormImgAlt(e.target.value)}
+                                    placeholder="Defaults to member's full name"
+                                    className="mt-1 bg-white text-xs h-8"
+                                />
                             </div>
 
                             {/* Presets Option */}

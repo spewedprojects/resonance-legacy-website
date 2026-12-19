@@ -171,7 +171,7 @@ const Events: React.FC = () => {
                                         <div className="lg:w-5/12 relative aspect-[16/10] lg:aspect-auto overflow-hidden bg-slate-100">
                                             <img
                                                 src={ev.bannerImage || "/media/placeholder.png"}
-                                                alt={ev.title}
+                                                alt={ev.bannerImageAlt || ev.title}
                                                 className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
                                                 loading="lazy"
                                                 onError={(e) => {

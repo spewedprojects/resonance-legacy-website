@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Menu, X, Megaphone, ArrowRight } from "lucide-react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
     useSiteEventsConfig,
     useSiteSettings,
     normalizeErpUrl,
+    normalizeSafeUrl,
 } from "@/lib/siteData";
 
 const navItems = [
@@ -23,6 +24,42 @@ const Navbar = () => {
     const settings = useSiteSettings();
     const erpResolved = normalizeErpUrl(settings?.erpUrl);
     const erpHref = !erpResolved.error && erpResolved.url ? erpResolved.url : "";
+    const announcementText = (settings?.announcementText ?? "").trim();
+    const announcementLinkResolved = normalizeSafeUrl(settings?.announcementUrl, {
+        label: "Announcement link",
+        allowHash: true,
+    });
+    const announcementHref =
+        !announcementLinkResolved.error && announcementLinkResolved.url
+            ? announcementLinkResolved.url
+            : "";
+    const [dismissedAnnouncement, setDismissedAnnouncement] = useState<string>("");
+
+    useEffect(() => {
+        if (!announcementText || typeof window === "undefined") return;
+        try {
+            const saved = window.sessionStorage.getItem("resonance_dismissed_announcement");
+            if (saved === announcementText) setDismissedAnnouncement(saved);
+        } catch {
+            // ignore storage errors
+        }
+    }, [announcementText]);
+
+    const showAnnouncement = Boolean(
+        announcementText && dismissedAnnouncement !== announcementText,
+    );
+
+    const handleDismissAnnouncement = () => {
+        setDismissedAnnouncement(announcementText);
+        try {
+            window.sessionStorage.setItem(
+                "resonance_dismissed_announcement",
+                announcementText,
+            );
+        } catch {
+            // ignore storage errors
+        }
+    };
     const navigate = useNavigate();
     const [activeItem, setActiveItem] = useState<string>(() => {
         // derive initial from path
@@ -109,8 +146,51 @@ const Navbar = () => {
 
     return (
         <>
+            {/* Optional Global Announcement Strip */}
+            {showAnnouncement && (
+                <div
+                    role="region"
+                    aria-label="Site announcement"
+                    className="fixed top-0 inset-x-0 z-[60] h-9 bg-gradient-to-r from-[#1e3d6a] via-[#2E5C9D] to-orange-600 text-white text-xs font-medium flex items-center justify-center px-10 shadow-sm">
+                    <div className="flex items-center gap-2 min-w-0 truncate">
+                        <Megaphone className="w-3.5 h-3.5 text-orange-200 shrink-0" />
+                        {announcementHref ? (
+                            /^https?:\/\//i.test(announcementHref) ? (
+                                <a
+                                    href={announcementHref}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="truncate hover:underline inline-flex items-center gap-1">
+                                    <span className="truncate">{announcementText}</span>
+                                    <ArrowRight className="w-3 h-3 shrink-0" />
+                                </a>
+                            ) : (
+                                <Link
+                                    to={announcementHref}
+                                    className="truncate hover:underline inline-flex items-center gap-1">
+                                    <span className="truncate">{announcementText}</span>
+                                    <ArrowRight className="w-3 h-3 shrink-0" />
+                                </Link>
+                            )
+                        ) : (
+                            <span className="truncate">{announcementText}</span>
+                        )}
+                    </div>
+                    <button
+                        type="button"
+                        onClick={handleDismissAnnouncement}
+                        aria-label="Dismiss announcement"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full text-white/80 hover:text-white hover:bg-white/15 transition-colors">
+                        <X className="w-3.5 h-3.5" />
+                    </button>
+                </div>
+            )}
+
             {/* Desktop Navbar */}
-            <nav className="hidden md:flex fixed top-4 left-1/2 transform -translate-x-1/2 z-50">
+            <nav
+                className={`hidden md:flex fixed left-1/2 transform -translate-x-1/2 z-50 transition-all duration-200 ${
+                    showAnnouncement ? "top-12" : "top-4"
+                }`}>
                 <div className="bg-background/90 backdrop-blur-md border border-border rounded-full px-2 py-2 shadow-lg flex items-center space-x-4">
                     {/* Logo - Clickable to return to homescreen */}
                     <button
@@ -154,7 +234,10 @@ const Navbar = () => {
             </nav>
 
             {/* Mobile Clickable Logo */}
-            <div className="md:hidden fixed top-4 left-4 z-50">
+            <div
+                className={`md:hidden fixed left-4 z-50 transition-all duration-200 ${
+                    showAnnouncement ? "top-12" : "top-4"
+                }`}>
                 <button
                     type="button"
                     onClick={() => handleItemClick("home", "/")}
@@ -174,7 +257,10 @@ const Navbar = () => {
             </div>
 
             {/* Mobile Navbar */}
-            <nav className="md:hidden fixed top-4 right-4 z-50">
+            <nav
+                className={`md:hidden fixed right-4 z-50 transition-all duration-200 ${
+                    showAnnouncement ? "top-12" : "top-4"
+                }`}>
                 <button
                     onClick={toggleMenu}
                     className="bg-background/90 backdrop-blur-md border border-border rounded-full p-3 shadow-lg transition-all duration-300 ease-in-out hover:bg-accent">

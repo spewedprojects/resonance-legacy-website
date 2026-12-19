@@ -10,6 +10,7 @@ import type {
     Album,
     ContactInfo,
     EventsConfig,
+    LegalContent,
     Program,
     ResonanceEvent,
     Service,
@@ -37,8 +38,10 @@ export interface ResourceEnquiryItem {
     name: string;
     email: string;
     phone?: string;
+    topic?: string;
     message: string;
-    status?: "new" | "read" | "replied";
+    internalNote?: string;
+    status?: "new" | "contacted" | "in_progress" | "closed" | "read" | "replied";
     createdAt?: string;
 }
 
@@ -575,6 +578,7 @@ export interface AnalyzeResourcesInput {
     services: Service[];
     albums: Album[];
     settings: SiteSettings;
+    legal?: LegalContent;
     eventsConfig: EventsConfig;
     events: ResonanceEvent[];
     blogs: ResourceBlogItem[];
@@ -867,6 +871,39 @@ export function analyzeWebsiteResources(
             publicLabel: "All Public Pages (Navbar)",
             adminRoute: "/admin/settings?tab=security",
             adminLabel: "Settings -> ERP Link",
+        });
+    }
+
+    if (input.settings?.announcementUrl?.trim() && !input.settings.announcementUrl.trim().startsWith("#")) {
+        const res = getOrCreateResource(input.settings.announcementUrl, {
+            kind: "external-link",
+            label: "Announcement Strip Link",
+            category: "External Links & Portals",
+        });
+        addUsage(res, {
+            section: "Site Settings",
+            itemTitle: "Top Announcement Strip",
+            fieldLabel: "Announcement Strip CTA Link",
+            publicRoute: "/",
+            publicLabel: "All Public Pages (Top Strip)",
+            adminRoute: "/admin/settings?tab=security",
+            adminLabel: "Settings -> Announcement Strip",
+        });
+    }
+
+    if (input.settings?.defaultOgImage?.trim()) {
+        const res = getOrCreateResource(input.settings.defaultOgImage, {
+            label: "Default Social Share (OG) Image",
+            category: "Brand & Logos",
+        });
+        addUsage(res, {
+            section: "SEO & Social Sharing",
+            itemTitle: "Default OpenGraph / Twitter Card Image",
+            fieldLabel: "Site-Wide Share Image (1200x630)",
+            publicRoute: "/",
+            publicLabel: "All Public Pages (Meta OG)",
+            adminRoute: "/admin/settings?tab=security",
+            adminLabel: "Settings -> Social Share Image",
         });
     }
 
@@ -1311,6 +1348,26 @@ export function analyzeWebsiteResources(
             adminLabel: "Settings",
             data: input.settings,
         },
+        ...(input.legal
+            ? [
+                  {
+                      key: "legal",
+                      title: "Legal Pages (Privacy Policy & Terms)",
+                      storageKey: "resonance_legal_data",
+                      description:
+                          "Editable Privacy Policy and Terms of Use titles, dates, and rich HTML content (empty falls back to built-in defaults).",
+                      recordCount: 2,
+                      estimatedBytes: jsonSize(input.legal),
+                      publicRoutes: [
+                          { label: "Privacy Policy (/privacy-policy)", path: "/privacy-policy" },
+                          { label: "Terms of Use (/terms)", path: "/terms" },
+                      ],
+                      adminRoute: "/admin/settings?tab=security",
+                      adminLabel: "Settings -> Legal Pages",
+                      data: input.legal,
+                  },
+              ]
+            : []),
         {
             key: "eventsConfig",
             title: "Events Portal Configuration",

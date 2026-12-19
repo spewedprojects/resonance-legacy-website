@@ -150,6 +150,7 @@ const EventEditor: React.FC = () => {
     const [formStatus, setFormStatus] = useState<"upcoming" | "ongoing" | "completed">("upcoming");
     const [formIsHidden, setFormIsHidden] = useState(false);
     const [formBannerImage, setFormBannerImage] = useState("");
+    const [formBannerImageAlt, setFormBannerImageAlt] = useState("");
     const [formCarouselEnabled, setFormCarouselEnabled] = useState(false);
     const [formCarouselInterval, setFormCarouselInterval] = useState(3);
     const [formCarouselSlides, setFormCarouselSlides] = useState<EventCarouselSlide[]>([]);
@@ -183,6 +184,7 @@ const EventEditor: React.FC = () => {
                 setFormStatus(found.status || "upcoming");
                 setFormIsHidden(Boolean(found.isHidden));
                 setFormBannerImage(found.bannerImage || "");
+                setFormBannerImageAlt(found.bannerImageAlt || "");
                 setFormCarouselEnabled(Boolean(found.carouselEnabled));
                 setFormCarouselInterval(
                     typeof found.carouselIntervalSeconds === "number" && found.carouselIntervalSeconds >= 1
@@ -839,6 +841,7 @@ const EventEditor: React.FC = () => {
             status: formStatus,
             isHidden: formIsHidden || undefined,
             bannerImage: formBannerImage?.trim() || "",
+            bannerImageAlt: formBannerImageAlt.trim() || undefined,
             carouselEnabled: formCarouselEnabled,
             carouselIntervalSeconds: Math.max(1, Number(formCarouselInterval) || 3),
             carouselSlides: formCarouselSlides.filter(
@@ -1326,7 +1329,7 @@ const EventEditor: React.FC = () => {
                                     <span>Event Hero Banner (Unobscured 16:9 Display)</span>
                                 </Label>
                                 <span className="text-[11px] text-slate-400">
-                                    Accepts SVG, PNG, JPG, WEBP (auto-optimized)
+                                    Recommended: 1600 × 900 px (min 1200 × 675 px, 16:9). SVG, PNG, JPG, WebP.
                                 </span>
                             </div>
 
@@ -1391,6 +1394,20 @@ const EventEditor: React.FC = () => {
                                             placeholder="https://..."
                                             value={formBannerImage}
                                             onChange={(e) => setFormBannerImage(e.target.value)}
+                                            className="bg-white rounded-xl text-xs"
+                                        />
+                                    </div>
+
+                                    <div className="space-y-1">
+                                        <Label htmlFor="ev-banner-alt" className="text-[11px] font-semibold text-slate-500">
+                                            Banner Alt Text (SEO &amp; Accessibility)
+                                        </Label>
+                                        <Input
+                                            id="ev-banner-alt"
+                                            name="bannerImageAlt"
+                                            placeholder="Describe the event banner (defaults to event title)"
+                                            value={formBannerImageAlt}
+                                            onChange={(e) => setFormBannerImageAlt(e.target.value)}
                                             className="bg-white rounded-xl text-xs"
                                         />
                                     </div>
@@ -1650,7 +1667,7 @@ const EventEditor: React.FC = () => {
                                                             ) : (
                                                                 <div className="text-center p-4 text-slate-400 space-y-1">
                                                                     <ImageIcon className="w-8 h-8 mx-auto opacity-60" />
-                                                                    <p className="text-[11px]">Upload 1:1 speaker poster</p>
+                                                                    <p className="text-[11px]">Upload 1:1 poster (rec. 1080 × 1080 px)</p>
                                                                 </div>
                                                             )}
                                                         </div>
@@ -1989,6 +2006,7 @@ const EventEditor: React.FC = () => {
                                                                                 className="hidden"
                                                                             />
                                                                         </label>
+                                                                        <span className="text-[10px] text-slate-400">Rec. 400×400 px</span>
                                                                         <Input
                                                                             placeholder="Or paste photo URL..."
                                                                             value={m.photo || ""}
@@ -2233,7 +2251,7 @@ const EventEditor: React.FC = () => {
                                                                 />
                                                             </label>
                                                             <Input
-                                                                placeholder="Or Logo URL..."
+                                                                placeholder="Logo URL (rec. 400×200 PNG/SVG)..."
                                                                 value={p.logo || ""}
                                                                 onChange={(e) =>
                                                                     handleUpdatePartnerItem(sec.id, p.id, "logo", e.target.value)

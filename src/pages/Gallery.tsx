@@ -102,7 +102,7 @@ const Gallery = () => {
                                         <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100">
                                             <img
                                                 src={album.coverImage || (album.images && album.images[0]) || "/media/placeholder.png"}
-                                                alt={album.title}
+                                                alt={album.coverImageAlt || album.title}
                                                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                                                 loading="lazy"
                                                 onError={(e) => {

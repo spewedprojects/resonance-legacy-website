@@ -54,6 +54,7 @@ const ManageAdvisory: React.FC = () => {
     const [formName, setFormName] = useState("");
     const [formDesc, setFormDesc] = useState("");
     const [formImg, setFormImg] = useState<string>("/images/advisers/1.svg");
+    const [formImgAlt, setFormImgAlt] = useState("");
     const [isUploading, setIsUploading] = useState(false);
 
     const filteredAdvisors = advisors.filter(
@@ -67,6 +68,7 @@ const ManageAdvisory: React.FC = () => {
         setFormName("");
         setFormDesc("");
         setFormImg("/images/advisers/1.svg");
+        setFormImgAlt("");
         setIsDialogOpen(true);
     };
 
@@ -75,6 +77,7 @@ const ManageAdvisory: React.FC = () => {
         setFormName(advisor.name);
         setFormDesc(advisor.desc);
         setFormImg(advisor.img);
+        setFormImgAlt(advisor.imgAlt || "");
         setIsDialogOpen(true);
     };
 
@@ -118,6 +121,7 @@ const ManageAdvisory: React.FC = () => {
                           name: formName.trim().toUpperCase(),
                           desc: formDesc.trim(),
                           img: formImg || "/images/advisers/1.svg",
+                          imgAlt: formImgAlt.trim() || undefined,
                       }
                     : a,
             );
@@ -128,6 +132,7 @@ const ManageAdvisory: React.FC = () => {
                 name: formName.trim().toUpperCase(),
                 desc: formDesc.trim(),
                 img: formImg || "/images/advisers/1.svg",
+                imgAlt: formImgAlt.trim() || undefined,
             };
             updated = [newAdvisor, ...advisors];
             toast.success(`Added advisor "${formName.trim()}"`);
@@ -332,6 +337,23 @@ const ManageAdvisory: React.FC = () => {
                                         className="hidden"
                                     />
                                 </label>
+                            </div>
+
+                            <p className="text-[11px] text-gray-500 mt-2 text-center">
+                                Recommended: <strong>400 × 400 px</strong> square (min 300 × 300 px). Keep faces centered for circle crop.
+                            </p>
+
+                            <div className="w-full mt-2">
+                                <Label htmlFor="advisorImgAlt" className="text-[11px] font-semibold text-gray-600">
+                                    Photo Alt Text (optional)
+                                </Label>
+                                <Input
+                                    id="advisorImgAlt"
+                                    value={formImgAlt}
+                                    onChange={(e) => setFormImgAlt(e.target.value)}
+                                    placeholder="Defaults to advisor's name"
+                                    className="mt-1 bg-white text-xs h-8"
+                                />
                             </div>
 
                             {/* Preset Avatars */}

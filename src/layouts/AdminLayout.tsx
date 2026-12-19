@@ -15,6 +15,25 @@ const AdminLayout = () => {
         }
     }, [navigate]);
 
+    // Ensure admin pages send same-origin referrer and aren't indexed
+    useEffect(() => {
+        const added: HTMLMetaElement[] = [];
+        const ensureMeta = (name: string, content: string) => {
+            const existing = document.querySelector(`meta[name="${name}"]`);
+            if (existing) return;
+            const meta = document.createElement("meta");
+            meta.name = name;
+            meta.content = content;
+            document.head.appendChild(meta);
+            added.push(meta);
+        };
+        ensureMeta("referrer", "same-origin");
+        ensureMeta("robots", "noindex, nofollow");
+        return () => {
+            added.forEach((m) => m.remove());
+        };
+    }, []);
+
     return (
         <div className="flex h-screen bg-gray-100 overflow-hidden">
             {/* Mobile Sidebar Overlay */}

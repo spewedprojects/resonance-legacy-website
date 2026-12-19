@@ -134,10 +134,23 @@ const Footer = () => {
                     </div>
                 </div>
 
-                <div className="border-t border-gray-700 mt-8 pt-8 text-center text-gray-400">
+                <div className="border-t border-gray-700 mt-8 pt-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-gray-400 text-sm">
                     <p>
                         &copy; {new Date().getFullYear()} {contact.companyName}. All rights reserved.
                     </p>
+                    <div className="flex items-center gap-4 text-xs">
+                        <Link
+                            to="/privacy-policy"
+                            className="hover:text-orange-400 transition-colors">
+                            Privacy Policy
+                        </Link>
+                        <span className="text-gray-600" aria-hidden="true">&middot;</span>
+                        <Link
+                            to="/terms"
+                            className="hover:text-orange-400 transition-colors">
+                            Terms of Use
+                        </Link>
+                    </div>
                 </div>
             </div>
         </footer>

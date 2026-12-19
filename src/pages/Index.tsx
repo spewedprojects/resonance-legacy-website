@@ -173,7 +173,7 @@ const Index = () => {
                     {/* Company Name */}
                     <div>
                         <h1 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold text-[#2E5C9D] leading-tight">
-                            Entreprenuership & Employability Solutions Pvt Ltd.
+                            Entrepreneurship & Employability Solutions Pvt Ltd.
                         </h1>
                     </div>
                 </div>
@@ -966,7 +966,7 @@ const Index = () => {
                                 className="bg-white rounded-2xl p-6 shadow-lg hover:shadow-xl transition-shadow text-left">
                                 <img
                                     src={advisor.img}
-                                    alt={advisor.name}
+                                    alt={advisor.imgAlt || advisor.name}
                                     className="w-20 h-20 rounded-full mx-auto mb-4 object-cover"
                                     onError={(e) => {
                                         (e.currentTarget as HTMLImageElement).src = "/images/advisers/1.svg";

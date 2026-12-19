@@ -47,7 +47,7 @@ const TeamSection: React.FC<TeamSectionProps> = ({
                                 {member.img ? (
                                     <img
                                         src={member.img}
-                                        alt={member.name}
+                                        alt={member.imgAlt || member.name}
                                         className="w-full h-full object-cover"
                                         onError={(e) => {
                                             (e.currentTarget as HTMLImageElement).src =

@@ -48,6 +48,7 @@ const ManageGallery: React.FC = () => {
     const [formDate, setFormDate] = useState("");
     const [formLocation, setFormLocation] = useState("");
     const [formCoverImage, setFormCoverImage] = useState("");
+    const [formCoverImageAlt, setFormCoverImageAlt] = useState("");
     const [formImages, setFormImages] = useState<string[]>([]);
 
     // Image URL helper field
@@ -66,6 +67,7 @@ const ManageGallery: React.FC = () => {
         );
         setFormLocation("Resonance Hub");
         setFormCoverImage("");
+        setFormCoverImageAlt("");
         setFormImages([]);
         setImageUrlInput("");
         setIsDialogOpen(true);
@@ -78,6 +80,7 @@ const ManageGallery: React.FC = () => {
         setFormDate(album.date || "");
         setFormLocation(album.location || "");
         setFormCoverImage(album.coverImage || (album.images[0] || ""));
+        setFormCoverImageAlt(album.coverImageAlt || "");
         setFormImages(album.images || []);
         setImageUrlInput("");
         setIsDialogOpen(true);
@@ -169,6 +172,7 @@ const ManageGallery: React.FC = () => {
                           date: formDate.trim(),
                           location: formLocation.trim() || undefined,
                           coverImage: cover,
+                          coverImageAlt: formCoverImageAlt.trim() || undefined,
                           images: formImages,
                       }
                     : a,
@@ -182,6 +186,7 @@ const ManageGallery: React.FC = () => {
                 date: formDate.trim() || "Recent Event",
                 location: formLocation.trim() || undefined,
                 coverImage: cover,
+                coverImageAlt: formCoverImageAlt.trim() || undefined,
                 images: formImages,
             };
             updated = [newAlbum, ...albums];
@@ -444,7 +449,7 @@ const ManageGallery: React.FC = () => {
                                         Album Pictures ({formImages.length})
                                     </h4>
                                     <p className="text-[11px] text-gray-500">
-                                        Upload photos or paste URLs. Click the star ★ on any photo to choose it as the album cover.
+                                        Upload photos or paste URLs. Click the star ★ on any photo to choose it as the album cover. Recommended: <strong>1200 × 800 px</strong> landscape (min 800 × 500 px).
                                     </p>
                                 </div>
 
@@ -490,6 +495,20 @@ const ManageGallery: React.FC = () => {
                                     <LinkIcon className="w-3.5 h-3.5 mr-1" />
                                     Add URL
                                 </Button>
+                            </div>
+
+                            {/* Optional cover image alt text */}
+                            <div>
+                                <Label htmlFor="gallery-cover-alt" className="text-[11px] font-semibold text-slate-600">
+                                    Album Cover Alt Text (SEO &amp; Accessibility)
+                                </Label>
+                                <Input
+                                    id="gallery-cover-alt"
+                                    placeholder="Describe the cover image (defaults to album title)"
+                                    value={formCoverImageAlt}
+                                    onChange={(e) => setFormCoverImageAlt(e.target.value)}
+                                    className="bg-white rounded-xl text-xs mt-1"
+                                />
                             </div>
 
                             {/* Pictures Grid */}

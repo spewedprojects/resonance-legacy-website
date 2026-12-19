@@ -48,7 +48,7 @@ const Blog = () => {
                                                 blog.image ||
                                                 "https://images.unsplash.com/photo-1499750310107-5fef28a66643?q=80&w=1170&auto=format&fit=crop"
                                             }
-                                            alt={blog.title}
+                                            alt={blog.imageAlt || blog.title}
                                             className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-500"
                                         />
                                         {blog.tags && blog.tags.length > 0 && (

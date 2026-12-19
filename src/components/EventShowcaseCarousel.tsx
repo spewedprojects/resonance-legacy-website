@@ -4,6 +4,7 @@ import { EventCarouselSlide, sanitizeRichHtmlBasic } from "@/lib/siteData";
 
 interface EventShowcaseCarouselProps {
     bannerImage?: string;
+    bannerImageAlt?: string;
     slides: EventCarouselSlide[];
     intervalSeconds?: number;
     eventTitle?: string;
@@ -23,6 +24,7 @@ const handleImageFallback = (e: React.SyntheticEvent<HTMLImageElement>) => {
 
 const EventShowcaseCarousel: React.FC<EventShowcaseCarouselProps> = ({
     bannerImage,
+    bannerImageAlt,
     slides,
     intervalSeconds = 3,
     eventTitle,
@@ -150,7 +152,7 @@ const EventShowcaseCarousel: React.FC<EventShowcaseCarouselProps> = ({
                             className="w-full h-[260px] sm:h-[380px] md:h-[470px] bg-slate-900/5 flex items-center justify-center animate-in fade-in duration-300">
                             <img
                                 src={currentItem.image || PLACEHOLDER_IMAGE}
-                                alt={eventTitle || "Event Banner"}
+                                alt={bannerImageAlt || eventTitle || "Event Banner"}
                                 className="w-full h-full object-contain block"
                                 onError={handleImageFallback}
                             />

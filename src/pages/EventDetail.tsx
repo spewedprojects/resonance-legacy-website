@@ -16,7 +16,15 @@ import {
     Briefcase,
     Sparkles,
     Coffee,
+    CalendarPlus,
+    Download,
+    Navigation,
 } from "lucide-react";
+import {
+    buildGoogleCalendarUrl,
+    buildGoogleMapsDirectionsUrl,
+    downloadEventIcs,
+} from "@/lib/calendar";
 import {
     useSiteEvents,
     useSiteEventsConfig,
@@ -209,7 +217,7 @@ const EventDetail: React.FC = () => {
                         </div>
 
                         {/* Hero Registration Button */}
-                        <div className="pt-2 flex flex-wrap items-center gap-4">
+                        <div className="pt-2 flex flex-wrap items-center gap-3">
                             <EventRegistrationWidget
                                 snippet={event.registrationSnippet}
                                 fallbackUrl={event.registrationUrl}
@@ -223,6 +231,64 @@ const EventDetail: React.FC = () => {
                                 </span>
                             )}
                         </div>
+
+                        {/* Quick Calendar Export & Directions Bar */}
+                        {(event.date || event.venue) && (() => {
+                            const canonicalEventUrl = `https://www.theresonance.co.in/events/${event.slug || event.id}`;
+                            const googleCalUrl = buildGoogleCalendarUrl(event, canonicalEventUrl);
+                            const mapsUrl = buildGoogleMapsDirectionsUrl(event.venue);
+                            const hasCalendar = Boolean(googleCalUrl);
+
+                            if (!hasCalendar && !mapsUrl) return null;
+
+                            return (
+                                <div className="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-100">
+                                    {hasCalendar && (
+                                        <>
+                                            <a
+                                                href={googleCalUrl}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 text-blue-800 border border-blue-200/80 hover:bg-blue-100 transition-colors">
+                                                <CalendarPlus className="w-3.5 h-3.5 text-blue-600" />
+                                                <span>Add to Google Calendar</span>
+                                            </a>
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    const ok = downloadEventIcs(
+                                                        event,
+                                                        canonicalEventUrl,
+                                                    );
+                                                    if (ok) {
+                                                        toast.success(
+                                                            "Calendar invite (.ics) downloaded!",
+                                                        );
+                                                    } else {
+                                                        toast.error(
+                                                            "Could not generate calendar file for this event.",
+                                                        );
+                                                    }
+                                                }}
+                                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 hover:border-slate-300 transition-colors">
+                                                <Download className="w-3.5 h-3.5 text-slate-500" />
+                                                <span>Apple / Outlook (.ics)</span>
+                                            </button>
+                                        </>
+                                    )}
+                                    {mapsUrl && (
+                                        <a
+                                            href={mapsUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-orange-50 text-orange-800 border border-orange-200/80 hover:bg-orange-100 transition-colors">
+                                            <Navigation className="w-3.5 h-3.5 text-orange-600" />
+                                            <span>Get directions</span>
+                                        </a>
+                                    )}
+                                </div>
+                            );
+                        })()}
                     </div>
                 </section>
 
@@ -235,6 +301,7 @@ const EventDetail: React.FC = () => {
                         return (
                             <EventShowcaseCarousel
                                 bannerImage={event.bannerImage}
+                                bannerImageAlt={event.bannerImageAlt}
                                 slides={validSlides}
                                 intervalSeconds={event.carouselIntervalSeconds}
                                 eventTitle={event.title}
@@ -247,7 +314,7 @@ const EventDetail: React.FC = () => {
                             <div className="rounded-3xl overflow-hidden border border-slate-200/90 shadow-xl bg-slate-900/5">
                                 <img
                                     src={event.bannerImage}
-                                    alt={event.title}
+                                    alt={event.bannerImageAlt || event.title}
                                     className="w-full h-auto max-h-[560px] object-cover sm:object-contain mx-auto block"
                                     onError={(e) => {
                                         const target = e.currentTarget as HTMLImageElement;

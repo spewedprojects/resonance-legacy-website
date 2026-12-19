@@ -5,6 +5,7 @@ export interface Advisor {
     name: string;
     desc: string;
     img: string;
+    imgAlt?: string;
 }
 
 export interface TeamMember {
@@ -12,6 +13,7 @@ export interface TeamMember {
     name: string;
     position: string;
     img: string | null;
+    imgAlt?: string;
     contact?: string | null;
     email?: string | null;
     isFormer?: boolean;
@@ -81,6 +83,7 @@ export interface BlogPost {
     excerpt: string;
     author: string;
     image: string;
+    imageAlt?: string;
     tags: string[];
     status?: BlogStatus;
     createdAt: string;
@@ -90,14 +93,24 @@ export function isBlogPublished(blog: Pick<BlogPost, "status">): boolean {
     return blog.status !== "draft";
 }
 
+export type EnquiryStatus =
+    | "new"
+    | "contacted"
+    | "in_progress"
+    | "closed"
+    | "read"
+    | "replied";
+
 export interface Enquiry {
     _id: string;
     name: string;
     email: string;
     phone: string;
+    topic?: string;
     message: string;
+    internalNote?: string;
     createdAt: string;
-    status: "new" | "read" | "replied";
+    status: EnquiryStatus;
 }
 
 export interface Album {
@@ -106,6 +119,7 @@ export interface Album {
     description: string;
     date: string;
     coverImage: string;
+    coverImageAlt?: string;
     images: string[];
     location?: string;
 }
@@ -114,9 +128,27 @@ export interface SiteSettings {
     showTeamOnHome: boolean;
     showTeamOnAbout: boolean;
     erpUrl?: string;
+    defaultOgImage?: string;
+    announcementText?: string;
+    announcementUrl?: string;
 }
 
-export function normalizeErpUrl(raw?: string | null): {
+export interface LegalContent {
+    privacyPolicyTitle?: string;
+    privacyPolicyUpdated?: string;
+    privacyPolicyContent?: string;
+    termsTitle?: string;
+    termsUpdated?: string;
+    termsContent?: string;
+}
+
+export function normalizeSafeUrl(
+    raw?: string | null,
+    {
+        label = "Link",
+        allowHash = false,
+    }: { label?: string; allowHash?: boolean } = {},
+): {
     url: string;
     error?: string;
 } {
@@ -126,13 +158,20 @@ export function normalizeErpUrl(raw?: string | null): {
     if (/^(javascript|vbscript|data):/i.test(trimmed)) {
         return {
             url: "",
-            error: "Unsafe URL scheme is not allowed.",
+            error: `Unsafe URL scheme is not allowed for ${label}.`,
         };
+    }
+
+    if (allowHash && trimmed.startsWith("#")) {
+        if (/\s/.test(trimmed)) {
+            return { url: "", error: `${label} anchor must not contain spaces.` };
+        }
+        return { url: trimmed };
     }
 
     if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
         if (/\s/.test(trimmed)) {
-            return { url: "", error: "Path must not contain spaces." };
+            return { url: "", error: `${label} path must not contain spaces.` };
         }
         return { url: trimmed };
     }
@@ -148,7 +187,7 @@ export function normalizeErpUrl(raw?: string | null): {
     if (!candidate) {
         return {
             url: "",
-            error: "ERP link must use https://, http://, or start with /.",
+            error: `${label} must use https://, http://, or start with /.`,
         };
     }
 
@@ -159,12 +198,19 @@ export function normalizeErpUrl(raw?: string | null): {
             !parsed.hostname ||
             /\s/.test(candidate)
         ) {
-            return { url: "", error: "Please enter a valid http(s) URL." };
+            return { url: "", error: `Please enter a valid http(s) URL for ${label}.` };
         }
         return { url: candidate };
     } catch {
-        return { url: "", error: "Please enter a valid http(s) URL." };
+        return { url: "", error: `Please enter a valid http(s) URL for ${label}.` };
     }
+}
+
+export function normalizeErpUrl(raw?: string | null): {
+    url: string;
+    error?: string;
+} {
+    return normalizeSafeUrl(raw, { label: "ERP link" });
 }
 
 export interface EventPartner {
@@ -239,6 +285,7 @@ export interface ResonanceEvent {
     purpose?: string;
     description: string;
     bannerImage: string;
+    bannerImageAlt?: string;
     carouselEnabled?: boolean;
     carouselIntervalSeconds?: number;
     carouselSlides?: EventCarouselSlide[];
@@ -639,7 +686,103 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
     showTeamOnHome: false,
     showTeamOnAbout: true,
     erpUrl: "",
+    defaultOgImage: "",
+    announcementText: "",
+    announcementUrl: "",
 };
+
+export const DEFAULT_LEGAL_CONTENT: LegalContent = {
+    privacyPolicyTitle: "Privacy Policy",
+    privacyPolicyUpdated: "December 2026",
+    privacyPolicyContent: "",
+    termsTitle: "Terms of Use",
+    termsUpdated: "December 2026",
+    termsContent: "",
+};
+
+function escapeHtmlBasic(value: string): string {
+    return value
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+export function buildDefaultPrivacyPolicyHtml(contact: ContactInfo): string {
+    const email = escapeHtmlBasic(contact.email);
+    const phone = escapeHtmlBasic(contact.phone);
+    const telHref = contact.phone.replace(/[^0-9+]/g, "");
+    const address = escapeHtmlBasic(contact.address);
+
+    return [
+        "<h2>1. Information We Collect</h2>",
+        "<p>When you submit an enquiry through our Contact page, we collect the information you voluntarily provide: your name, email address, optional phone number, enquiry topic, and message. We may also record basic aggregate, non-personally-identifiable website visit counters (such as total page hits and anonymous visitor tokens) to understand site reach.</p>",
+        "<h2>2. How We Use Your Information</h2>",
+        "<ul>",
+        "<li>To respond to your enquiries regarding training, apprenticeship programs (NATS/NAPS/AEDP/WISTA), partnerships, startup mentoring, CSR initiatives, or careers.</li>",
+        "<li>To share event information when you register or request details through linked event portals.</li>",
+        "<li>To improve the content, reliability, and usability of our website and services.</li>",
+        "<li>To protect our forms and administrative services against spam, abuse, and unauthorized access.</li>",
+        "</ul>",
+        "<h2>3. Third-Party Services &amp; External Portals</h2>",
+        "<p>Our website may link to external platforms including our Events Portal, ERP Portal, Google Maps, Google Calendar, and event registration providers (such as Konfhub). Any interaction with third-party websites is governed by their respective privacy policies.</p>",
+        "<h2>4. Data Retention &amp; Security</h2>",
+        "<p>We retain enquiry records only as long as necessary to address your request, maintain business correspondence, or fulfill legal obligations. We apply reasonable technical and administrative safeguards to protect stored information.</p>",
+        "<h2>5. Your Rights &amp; Requests</h2>",
+        "<p>You may request access to, correction of, or deletion of personal information you have submitted to us through our contact form by reaching out directly using the details below.</p>",
+        "<h2>6. Contact Us About Privacy</h2>",
+        `<p>Email: <a href="mailto:${email}">${email}</a><br/>Phone: <a href="tel:${telHref}">${phone}</a><br/>Address: ${address}</p>`,
+    ].join("\n");
+}
+
+export function buildDefaultTermsHtml(contact: ContactInfo): string {
+    const companyName = escapeHtmlBasic(contact.companyName);
+    const email = escapeHtmlBasic(contact.email);
+    const address = escapeHtmlBasic(contact.address);
+
+    return [
+        "<h2>1. Acceptance of Terms</h2>",
+        `<p>By accessing and using this website operated by ${companyName}, you agree to abide by these Terms of Use and all applicable laws and regulations in India.</p>`,
+        "<h2>2. Program &amp; Event Information</h2>",
+        "<p>Information regarding apprenticeship programs (such as NATS, NAPS, AEDP, WISTA), skill development initiatives, advisory services, events, schedules, and speakers is provided for general informational purposes and may be updated without prior notice. Formal engagements are governed by written agreements entered into separately.</p>",
+        "<h2>3. Intellectual Property</h2>",
+        `<p>Unless otherwise noted, all logos, original articles, graphics, photographs, and program descriptions displayed on this website are the property of ${companyName} or their respective partner organizations and are used with permission.</p>`,
+        "<h2>4. Acceptable Use</h2>",
+        "<p>You agree not to misuse our contact forms, attempt unauthorized access to administrative routes or APIs, introduce malicious code, or disrupt website operations.</p>",
+        "<h2>5. External Links &amp; Liability</h2>",
+        `<p>This site contains links to partner websites, event registration platforms, and external portals for convenience. ${companyName} is not responsible for the content, availability, or privacy practices of third-party websites.</p>`,
+        "<h2>6. Governing Law &amp; Contact</h2>",
+        `<p>These terms are governed by the laws of India, with jurisdiction in Pune, Maharashtra. For questions regarding these Terms of Use, please contact us at <a href="mailto:${email}">${email}</a> (${address}).</p>`,
+    ].join("\n");
+}
+
+export const CONTACT_TOPICS = [
+    "General",
+    "Partnership",
+    "Training & Skilling",
+    "Apprenticeships (NATS/NAPS)",
+    "Startup Mentoring",
+    "Events",
+    "CSR Implementation",
+    "Careers",
+    "Press & Media",
+] as const;
+
+export function resolveContactTopic(raw?: string | null): string {
+    const normalized = (raw ?? "").trim().toLowerCase();
+    if (!normalized) return "General";
+    const exact = CONTACT_TOPICS.find((t) => t.toLowerCase() === normalized);
+    if (exact) return exact;
+    if (normalized.includes("press") || normalized.includes("media")) return "Press & Media";
+    if (normalized.includes("partner") || normalized.includes("collab")) return "Partnership";
+    if (normalized.includes("train") || normalized.includes("skill")) return "Training & Skilling";
+    if (normalized.includes("apprentice") || normalized.includes("nats") || normalized.includes("naps") || normalized.includes("aedp") || normalized.includes("wista")) return "Apprenticeships (NATS/NAPS)";
+    if (normalized.includes("startup") || normalized.includes("mentor") || normalized.includes("incubat")) return "Startup Mentoring";
+    if (normalized.includes("event") || normalized.includes("workshop") || normalized.includes("conclave")) return "Events";
+    if (normalized.includes("csr")) return "CSR Implementation";
+    if (normalized.includes("career") || normalized.includes("job") || normalized.includes("hiring")) return "Careers";
+    return "General";
+}
 
 export const DEFAULT_ENQUIRIES: Enquiry[] = [
     {
@@ -1022,6 +1165,7 @@ const STORAGE_KEYS = {
     ENQUIRIES: "resonance_enquiries_data",
     ALBUMS: "resonance_albums_data",
     SETTINGS: "resonance_site_settings_data",
+    LEGAL: "resonance_legal_data",
     EVENTS_CONFIG: "resonance_events_config",
     EVENTS: "resonance_events_data",
     ANALYTICS: "resonance_site_analytics",
@@ -1295,6 +1439,7 @@ export const addEnquiry = (enquiryData: {
     name: string;
     email: string;
     phone: string;
+    topic?: string;
     message: string;
 }): Enquiry => {
     const enquiries = getStoredEnquiries();
@@ -1303,6 +1448,7 @@ export const addEnquiry = (enquiryData: {
         name: enquiryData.name.trim(),
         email: enquiryData.email.trim(),
         phone: enquiryData.phone.trim(),
+        topic: enquiryData.topic?.trim() || "General",
         message: enquiryData.message.trim(),
         createdAt: new Date().toISOString(),
         status: "new",
@@ -1331,9 +1477,18 @@ export const deleteStoredEnquiry = (id: string) => {
     return updated;
 };
 
-export const updateEnquiryStatus = (id: string, status: "new" | "read" | "replied") => {
+export const updateEnquiryStatus = (id: string, status: EnquiryStatus) => {
     const enquiries = getStoredEnquiries();
     const updated = enquiries.map((e) => (e._id === id ? { ...e, status } : e));
+    saveStoredEnquiries(updated);
+    return updated;
+};
+
+export const updateEnquiryNote = (id: string, internalNote: string) => {
+    const enquiries = getStoredEnquiries();
+    const updated = enquiries.map((e) =>
+        e._id === id ? { ...e, internalNote: internalNote.trim() } : e,
+    );
     saveStoredEnquiries(updated);
     return updated;
 };
@@ -1389,6 +1544,34 @@ export const saveStoredSettings = (settings: SiteSettings) => {
         syncToCloud(STORAGE_KEYS.SETTINGS, settings);
     } catch (e) {
         console.error("Error saving settings to localStorage", e);
+    }
+};
+
+// LEGAL PAGES (PRIVACY POLICY & TERMS OF USE)
+export const getStoredLegal = (): LegalContent => {
+    if (typeof window === "undefined") return DEFAULT_LEGAL_CONTENT;
+    try {
+        const data = localStorage.getItem(STORAGE_KEYS.LEGAL);
+        if (data) {
+            const parsed = JSON.parse(data);
+            if (parsed && typeof parsed === "object") {
+                return { ...DEFAULT_LEGAL_CONTENT, ...parsed };
+            }
+        }
+    } catch (e) {
+        console.error("Error reading legal content from localStorage", e);
+    }
+    return DEFAULT_LEGAL_CONTENT;
+};
+
+export const saveStoredLegal = (legal: LegalContent) => {
+    if (typeof window === "undefined") return;
+    try {
+        localStorage.setItem(STORAGE_KEYS.LEGAL, JSON.stringify(legal));
+        notifyDataChange(STORAGE_KEYS.LEGAL);
+        syncToCloud(STORAGE_KEYS.LEGAL, legal);
+    } catch (e) {
+        console.error("Error saving legal content to localStorage", e);
     }
 };
 
@@ -1657,6 +1840,31 @@ export const useSiteSettings = () => {
     }, []);
 
     return settings;
+};
+
+export const useSiteLegal = () => {
+    const [legal, setLegal] = useState<LegalContent>(getStoredLegal);
+
+    useEffect(() => {
+        const handler = (e: Event) => {
+            const customEvent = e as CustomEvent;
+            if (
+                !customEvent.detail ||
+                customEvent.detail.key === STORAGE_KEYS.LEGAL ||
+                customEvent.detail.key === "all"
+            ) {
+                setLegal(getStoredLegal());
+            }
+        };
+        window.addEventListener("siteDataUpdated", handler);
+        window.addEventListener("storage", handler);
+        return () => {
+            window.removeEventListener("siteDataUpdated", handler);
+            window.removeEventListener("storage", handler);
+        };
+    }, []);
+
+    return legal;
 };
 
 export const useSiteEventsConfig = () => {
