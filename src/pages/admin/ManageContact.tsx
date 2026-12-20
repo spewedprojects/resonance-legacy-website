@@ -27,9 +27,13 @@ import {
     Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
+import { StickySaveBar, useUnsavedChanges } from "@/components/admin/AdminEditorHelpers";
 
 const ManageContact: React.FC = () => {
     const [contact, setContact] = useState<ContactInfo>(getStoredContact);
+    const savedContact = getStoredContact();
+    const isDirty = JSON.stringify(contact) !== JSON.stringify(savedContact);
+    useUnsavedChanges(isDirty);
 
     const handleChange = (field: keyof ContactInfo, value: string) => {
         setContact((prev) => ({ ...prev, [field]: value }));
@@ -272,16 +276,34 @@ const ManageContact: React.FC = () => {
                                         <RotateCcw className="w-3.5 h-3.5" />
                                         Reset All to Defaults
                                     </Button>
-
-                                    <Button
-                                        type="submit"
-                                        className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-md flex items-center gap-2">
-                                        <Save className="w-4 h-4" />
-                                        Save All Changes
-                                    </Button>
+                                    {isDirty && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => setContact(savedContact)}
+                                            className="rounded-xl text-xs">
+                                            Discard Edits
+                                        </Button>
+                                    )}
                                 </div>
                             </CardContent>
                         </Card>
+
+                        <div className="mt-4">
+                            <StickySaveBar
+                                isDirty={isDirty}
+                                savedLabel="All contact details saved"
+                                dirtyLabel="Unsaved contact changes">
+                                <Button
+                                    type="submit"
+                                    size="sm"
+                                    className="bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white rounded-xl shadow-sm flex items-center gap-1.5 text-xs font-semibold">
+                                    <Save className="w-3.5 h-3.5" />
+                                    Save All Changes
+                                </Button>
+                            </StickySaveBar>
+                        </div>
                     </form>
                 </div>
 

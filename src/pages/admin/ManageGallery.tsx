@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { CharCounter } from "@/components/admin/AdminEditorHelpers";
 import { Card, CardContent } from "@/components/ui/card";
 import {
     Dialog,
@@ -426,9 +427,12 @@ const ManageGallery: React.FC = () => {
 
                         {/* Event Details / Description */}
                         <div className="space-y-1.5">
-                            <Label htmlFor="album-desc" className="text-xs font-bold text-slate-700">
-                                Event Details & Description *
-                            </Label>
+                            <div className="flex items-center justify-between">
+                                <Label htmlFor="album-desc" className="text-xs font-bold text-slate-700">
+                                    Event Details & Description *
+                                </Label>
+                                <CharCounter value={formDescription} max={320} recommended />
+                            </div>
                             <Textarea
                                 id="album-desc" name="description"
                                 placeholder="Describe what happened at this event, participants, key topics, and highlights..."

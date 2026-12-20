@@ -15,7 +15,13 @@ import {
     ExternalLink,
     FileEdit,
     ArrowDownToLine,
+    Clock,
 } from "lucide-react";
+import {
+    CharCounter,
+    StickySaveBar,
+    useUnsavedChanges,
+} from "@/components/admin/AdminEditorHelpers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -38,6 +44,14 @@ import {
     type PopoutChannelMessage,
 } from "@/lib/blog-content-utils";
 
+function toLocalDateTimeInput(iso?: string | null): string {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 const BlogEditor = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -55,9 +69,11 @@ const BlogEditor = () => {
         imageAlt: "",
         tags: ["Skill Development", "Insights"],
         status: "draft",
+        publishedAt: "",
     });
 
     const [tagInput, setTagInput] = useState("Skill Development, Insights");
+    const [baselineSnapshot, setBaselineSnapshot] = useState<string>("");
     const [isSaving, setIsSaving] = useState(false);
     const [isUploading, setIsUploading] = useState(false);
     const [isPoppedOut, setIsPoppedOut] = useState(false);
@@ -75,7 +91,7 @@ const BlogEditor = () => {
             const blogs = getStoredBlogs();
             const found = blogs.find((b) => b._id === id);
             if (found) {
-                setFormData({
+                const loaded = {
                     _id: found._id,
                     title: found.title || "",
                     subtitle: found.subtitle || "",
@@ -86,9 +102,13 @@ const BlogEditor = () => {
                     image: found.image || "",
                     imageAlt: found.imageAlt || "",
                     tags: found.tags || [],
-                    status: found.status === "draft" ? "draft" : "published",
-                });
-                setTagInput((found.tags || []).join(", "));
+                    status: (found.status === "draft" ? "draft" : "published") as BlogStatus,
+                    publishedAt: toLocalDateTimeInput(found.publishedAt),
+                };
+                const loadedTags = (found.tags || []).join(", ");
+                setFormData(loaded);
+                setTagInput(loadedTags);
+                setBaselineSnapshot(JSON.stringify({ ...loaded, tagInput: loadedTags }));
             }
         }
     }, [id, isEditing]);
@@ -271,6 +291,13 @@ const BlogEditor = () => {
             fallbackExcerpt;
 
         const targetId = isEditing ? id : `blog-${Date.now()}`;
+        const publishedAtIso = formData.publishedAt
+            ? new Date(formData.publishedAt).toISOString()
+            : null;
+        const isFutureSchedule =
+            targetStatus === "published" &&
+            Boolean(publishedAtIso && Date.parse(publishedAtIso) > Date.now());
+
         const blogPayload = {
             ...formData,
             _id: targetId,
@@ -279,6 +306,7 @@ const BlogEditor = () => {
             excerpt: autoExcerpt,
             tags: parsedTags,
             status: targetStatus,
+            publishedAt: publishedAtIso,
         };
 
         try {
@@ -297,6 +325,7 @@ const BlogEditor = () => {
             }
 
             setFormData((prev) => ({ ...prev, _id: targetId!, status: targetStatus }));
+            setBaselineSnapshot(JSON.stringify({ ...formData, _id: targetId!, status: targetStatus, tagInput }));
 
             if (targetStatus === "draft") {
                 toast.success(
@@ -308,6 +337,10 @@ const BlogEditor = () => {
                     navigate(`/admin/blogs/edit/${targetId}`, { replace: true });
                     return;
                 }
+            } else if (isFutureSchedule) {
+                toast.success(
+                    `Article "${formData.title}" scheduled for ${new Date(publishedAtIso!).toLocaleString()}!`,
+                );
             } else {
                 toast.success(
                     `Blog post "${formData.title}" ${isEditing && formData.status === "published" ? "updated" : "published"} successfully!`,
@@ -345,6 +378,11 @@ const BlogEditor = () => {
         ? plainBodyText.split(/\s+/).filter(Boolean).length
         : 0;
     const readTimeEstimate = Math.max(1, Math.ceil(wordCount / 200));
+    const currentSnapshot = JSON.stringify({ ...formData, tagInput });
+    const isDirty = isEditing
+        ? Boolean(baselineSnapshot && currentSnapshot !== baselineSnapshot)
+        : Boolean(formData.title.trim() || plainBodyText.length > 0 || formData.subtitle.trim());
+    useUnsavedChanges(isDirty);
 
     const isDraft = formData.status === "draft";
 
@@ -478,11 +516,14 @@ const BlogEditor = () => {
             <form onSubmit={handleFormSubmit} className="space-y-6">
                 <div className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-100 space-y-5">
                     <div>
-                        <Label
-                            htmlFor="title"
-                            className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1.5">
-                            Article Title *
-                        </Label>
+                        <div className="flex items-center justify-between mb-1.5">
+                            <Label
+                                htmlFor="title"
+                                className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                                Article Title *
+                            </Label>
+                            <CharCounter value={formData.title} max={120} recommended />
+                        </div>
                         <Input
                             id="title"
                             name="title"
@@ -495,12 +536,15 @@ const BlogEditor = () => {
                     </div>
 
                     <div>
-                        <Label
-                            htmlFor="subtitle"
-                            className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5 mb-1.5">
-                            <Type className="w-3.5 h-3.5 text-blue-600" />
-                            Subtitle / Sub-heading
-                        </Label>
+                        <div className="flex items-center justify-between mb-1.5">
+                            <Label
+                                htmlFor="subtitle"
+                                className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                                <Type className="w-3.5 h-3.5 text-blue-600" />
+                                Subtitle / Sub-heading
+                            </Label>
+                            <CharCounter value={formData.subtitle} max={160} recommended />
+                        </div>
                         <Input
                             id="subtitle"
                             name="subtitle"
@@ -717,9 +761,12 @@ const BlogEditor = () => {
 
                     <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-3 flex flex-col justify-between">
                         <div>
-                            <h3 className="text-sm font-bold text-blue-950 mb-1">
-                                Short Excerpt (Preview text)
-                            </h3>
+                            <div className="flex items-center justify-between mb-1">
+                                <h3 className="text-sm font-bold text-blue-950">
+                                    Short Excerpt (Preview text)
+                                </h3>
+                                <CharCounter value={formData.excerpt} max={200} recommended />
+                            </div>
                             <p className="text-xs text-slate-500 mb-3">
                                 A brief 1-2 sentence teaser shown on blog archive cards.
                             </p>
@@ -729,38 +776,90 @@ const BlogEditor = () => {
                                 value={formData.excerpt}
                                 onChange={handleChange}
                                 placeholder="Leave blank to automatically use subtitle or first paragraph..."
-                                rows={5}
+                                rows={4}
                                 className="text-xs resize-none"
                             />
                         </div>
 
-                        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-                            <span>
-                                Status:{" "}
-                                <strong className={isDraft ? "text-amber-700" : "text-emerald-700"}>
-                                    {isDraft ? "Draft (Private)" : "Published (Live)"}
-                                </strong>
-                            </span>
-                            <div className="flex items-center gap-2">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    disabled={isSaving}
-                                    onClick={() => saveBlogWithStatus("draft", { redirectToList: false })}
-                                    className="rounded-xl text-xs font-semibold border-amber-200 text-amber-800 hover:bg-amber-50">
-                                    {isDraft ? "Save Draft" : "Unpublish to Draft"}
-                                </Button>
-                                <Button
-                                    type="button"
-                                    disabled={isSaving}
-                                    onClick={() => saveBlogWithStatus("published", { redirectToList: true })}
-                                    className="bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-semibold">
-                                    {isDraft ? "Publish Article" : "Update Published"}
-                                </Button>
+                        <div className="pt-3 border-t border-slate-100 space-y-2.5">
+                            <div>
+                                <div className="flex items-center justify-between mb-1">
+                                    <Label
+                                        htmlFor="publishedAt"
+                                        className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                                        <Clock className="w-3.5 h-3.5 text-blue-600" />
+                                        Publish Date &amp; Schedule (Optional)
+                                    </Label>
+                                    {formData.publishedAt && (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setFormData((prev) => ({ ...prev, publishedAt: "" }))
+                                            }
+                                            className="text-[10px] font-semibold text-slate-500 hover:text-red-600">
+                                            Clear
+                                        </button>
+                                    )}
+                                </div>
+                                <Input
+                                    id="publishedAt"
+                                    name="publishedAt"
+                                    type="datetime-local"
+                                    value={formData.publishedAt || ""}
+                                    onChange={handleChange}
+                                    className="text-xs rounded-lg"
+                                />
+                                <p className="text-[11px] text-slate-400 mt-1">
+                                    Leave blank to publish immediately. Pick a future date/time to schedule visibility.
+                                </p>
                             </div>
                         </div>
                     </div>
                 </div>
+
+                <StickySaveBar
+                    isDirty={isDirty}
+                    isSaving={isSaving}
+                    savedLabel={isEditing ? "All changes saved" : "Ready to create"}
+                    dirtyLabel="Unsaved blog edits"
+                    meta={
+                        <span className="text-slate-500">
+                            Status:{" "}
+                            <strong className={isDraft ? "text-amber-700" : "text-emerald-700"}>
+                                {isDraft
+                                    ? "Draft (Private)"
+                                    : formData.publishedAt &&
+                                        !Number.isNaN(Date.parse(new Date(formData.publishedAt).toISOString())) &&
+                                        Date.parse(new Date(formData.publishedAt).toISOString()) > Date.now()
+                                      ? "Scheduled"
+                                      : "Published (Live)"}
+                            </strong>
+                        </span>
+                    }>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={isSaving}
+                        onClick={() => saveBlogWithStatus("draft", { redirectToList: false })}
+                        className="rounded-xl text-xs font-semibold border-amber-200 text-amber-800 hover:bg-amber-50">
+                        {isDraft ? "Save Draft" : "Unpublish to Draft"}
+                    </Button>
+                    <Button
+                        type="button"
+                        size="sm"
+                        disabled={isSaving}
+                        onClick={() => saveBlogWithStatus("published", { redirectToList: true })}
+                        className="bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-semibold">
+                        {formData.publishedAt &&
+                        !Number.isNaN(Date.parse(new Date(formData.publishedAt).toISOString())) &&
+                        Date.parse(new Date(formData.publishedAt).toISOString()) > Date.now()
+                            ? "Schedule Article"
+                            : isDraft
+                              ? "Publish Article"
+                              : "Update Published"}
+                    </Button>
+                </StickySaveBar>
             </form>
         </div>
     );

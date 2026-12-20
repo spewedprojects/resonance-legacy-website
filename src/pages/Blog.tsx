@@ -72,7 +72,7 @@ const Blog = () => {
                                                 <div className="flex items-center gap-1">
                                                     <Calendar className="w-3.5 h-3.5 text-blue-500" />
                                                     {new Date(
-                                                        blog.createdAt,
+                                                        blog.publishedAt || blog.createdAt,
                                                     ).toLocaleDateString("en-US", {
                                                         month: "short",
                                                         day: "numeric",

@@ -2,6 +2,24 @@
   font-family: "Montserrat", sans-serif;
 }
 
+/* Admin shell uses crisp system UI typography for dense tables/forms while keeping public pages on Montserrat */
+.admin-shell,
+.admin-shell * {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.admin-shell code,
+.admin-shell pre,
+.admin-shell .font-mono,
+.admin-shell .font-mono * {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.admin-shell table,
+.admin-shell .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

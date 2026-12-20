@@ -103,7 +103,7 @@ const BlogPost = () => {
                                     }`}
                             />
                             <span>
-                                {new Date(blog.createdAt).toLocaleDateString(
+                                {new Date(blog.publishedAt || blog.createdAt).toLocaleDateString(
                                     "en-US",
                                     {
                                         month: "long",

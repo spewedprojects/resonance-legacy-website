@@ -86,11 +86,18 @@ export interface BlogPost {
     imageAlt?: string;
     tags: string[];
     status?: BlogStatus;
+    publishedAt?: string | null;
     createdAt: string;
+    updatedAt?: string;
 }
 
-export function isBlogPublished(blog: Pick<BlogPost, "status">): boolean {
-    return blog.status !== "draft";
+export function isBlogPublished(blog: Pick<BlogPost, "status" | "publishedAt">): boolean {
+    if (blog.status === "draft") return false;
+    if (blog.publishedAt) {
+        const ts = Date.parse(blog.publishedAt);
+        if (!Number.isNaN(ts) && ts > Date.now()) return false;
+    }
+    return true;
 }
 
 export type EnquiryStatus =
@@ -305,6 +312,7 @@ export interface ResonanceEvent {
     partnerSections?: EventPartnerSection[];
     peopleSections?: EventPeopleSection[];
     agenda?: EventAgendaItem[];
+    updatedAt?: string;
 }
 
 export interface EventsConfig {

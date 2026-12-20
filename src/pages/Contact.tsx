@@ -1,5 +1,5 @@
-import { Mail, MapPin, Phone } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Mail, MapPin, Phone, RefreshCw, ShieldCheck } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -23,9 +23,36 @@ const Contact = () => {
         phone: "",
         topic: resolveContactTopic(topicParam),
         message: "",
+        _honeypot: "",
     });
     const [submitting, setSubmitting] = useState(false);
     const [status, setStatus] = useState<null | "success" | "error">(null);
+    const [errorMessage, setErrorMessage] = useState("");
+    const [challenge, setChallenge] = useState<{ prompt: string; answer: number; loadedAt: number } | null>(null);
+    const [challengeAnswer, setChallengeAnswer] = useState("");
+
+    const loadChallenge = useCallback(() => {
+        const useSub = Math.random() < 0.35;
+        let a = Math.floor(Math.random() * 9) + 2;
+        let b = Math.floor(Math.random() * 8) + 1;
+        let op = "+";
+        let answer = a + b;
+        if (useSub) {
+            if (b >= a) {
+                const tmp = a;
+                a = b + 1;
+                b = tmp;
+            }
+            op = "-";
+            answer = a - b;
+        }
+        setChallenge({ prompt: `${a} ${op} ${b} = ?`, answer, loadedAt: Date.now() });
+        setChallengeAnswer("");
+    }, []);
+
+    useEffect(() => {
+        loadChallenge();
+    }, [loadChallenge]);
 
     useEffect(() => {
         if (topicParam) {
@@ -50,12 +77,32 @@ const Contact = () => {
         e.preventDefault();
 
         if (!validate()) {
+            setErrorMessage("Please provide a valid name, email address, and message before sending.");
             setStatus("error");
+            return;
+        }
+
+        if (form._honeypot) {
+            setStatus("success");
+            return;
+        }
+
+        if (!challenge || Date.now() - challenge.loadedAt < 1200) {
+            setErrorMessage("Please wait a moment and try submitting again.");
+            setStatus("error");
+            return;
+        }
+
+        if (Number(challengeAnswer.trim()) !== challenge.answer || challengeAnswer.trim() === "") {
+            setErrorMessage("Please solve the quick security check correctly before sending.");
+            setStatus("error");
+            loadChallenge();
             return;
         }
 
         setSubmitting(true);
         setStatus(null);
+        setErrorMessage("");
 
         try {
             // Save to site data store (localStorage) so enquiry immediately appears in admin
@@ -79,7 +126,9 @@ const Contact = () => {
                 phone: "",
                 topic: resolveContactTopic(topicParam),
                 message: "",
+                _honeypot: "",
             });
+            loadChallenge();
             toast.success("Thank you! Your enquiry has been received. Our team will contact you shortly.");
         } catch (err) {
             console.error("Error submitting form:", err);
@@ -193,13 +242,24 @@ const Contact = () => {
                                 <div>
                                     <h4 className="font-bold text-sm text-red-900">Please Check Your Submission</h4>
                                     <p className="text-xs text-red-700 mt-0.5 leading-relaxed">
-                                        Please provide a valid name, email address, and message before sending.
+                                        {errorMessage || "Please provide a valid name, email address, and message before sending."}
                                     </p>
                                 </div>
                             </div>
                         )}
 
                         <form onSubmit={handleSubmit} className="space-y-6">
+                            {/* Hidden honeypot for spam bots */}
+                            <input
+                                type="text"
+                                name="_honeypot"
+                                value={form._honeypot}
+                                onChange={handleChange}
+                                tabIndex={-1}
+                                autoComplete="off"
+                                aria-hidden="true"
+                                className="hidden"
+                            />
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                 <div>
                                     <label
@@ -291,6 +351,63 @@ const Contact = () => {
                                     rows={5}
                                     className="w-full rounded-xl border border-border px-4 py-3 resize-none focus:outline-none focus:ring-2 focus:ring-orange-500"
                                 />
+                            </div>
+
+                            {/* First-Party Anti-Spam Verification */}
+                            <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                    <label
+                                        htmlFor="challengeAnswer"
+                                        className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+                                        <ShieldCheck className="w-4 h-4 text-blue-600" />
+                                        Security Check *
+                                    </label>
+                                    <button
+                                        type="button"
+                                        onClick={loadChallenge}
+                                        className="text-[11px] font-semibold text-blue-600 hover:underline inline-flex items-center gap-1">
+                                        <RefreshCw className="w-3 h-3" />
+                                        New question
+                                    </button>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-3">
+                                    {challenge ? (
+                                        <svg
+                                            width="124"
+                                            height="40"
+                                            viewBox="0 0 124 40"
+                                            role="img"
+                                            aria-label={`Security question: ${challenge.prompt}`}
+                                            className="rounded-lg border border-slate-300 bg-white shrink-0 select-none">
+                                            <line x1="6" y1="30" x2="118" y2="10" stroke="#e2e8f0" strokeWidth="1.5" />
+                                            <line x1="12" y1="9" x2="114" y2="32" stroke="#fed7aa" strokeWidth="1.5" />
+                                            <text
+                                                x="62"
+                                                y="26"
+                                                textAnchor="middle"
+                                                fill="#1e3a8a"
+                                                fontSize="18"
+                                                fontWeight="700"
+                                                fontFamily="ui-monospace, monospace"
+                                                letterSpacing="1.5">
+                                                {challenge.prompt}
+                                            </text>
+                                        </svg>
+                                    ) : (
+                                        <div className="w-[124px] h-[40px] rounded-lg border border-slate-200 bg-slate-100 animate-pulse shrink-0" />
+                                    )}
+                                    <input
+                                        id="challengeAnswer"
+                                        name="challengeAnswer"
+                                        type="number"
+                                        inputMode="numeric"
+                                        value={challengeAnswer}
+                                        onChange={(e) => setChallengeAnswer(e.target.value)}
+                                        placeholder="Answer"
+                                        required
+                                        className="w-28 rounded-xl border border-border bg-white px-3 py-2 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-orange-500"
+                                    />
+                                </div>
                             </div>
 
                             <div className="flex flex-col sm:flex-row sm:items-center gap-4">

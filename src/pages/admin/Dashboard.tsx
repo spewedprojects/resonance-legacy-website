@@ -152,6 +152,28 @@ const Dashboard = () => {
                 </div>
             </div>
 
+            {/* Quick Actions Strip */}
+            <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-1">
+                    Quick Add:
+                </span>
+                {[
+                    { label: "+ Blog Post", to: "/admin/blogs/new" },
+                    { label: "+ New Event", to: "/admin/events/new" },
+                    { label: "+ Team Member", to: "/admin/team" },
+                    { label: "+ Program / Service", to: "/admin/programs" },
+                    { label: "+ Gallery Album", to: "/admin/gallery" },
+                    { label: "Settings & Backup", to: "/admin/settings" },
+                ].map((action) => (
+                    <Link
+                        key={action.to}
+                        to={action.to}
+                        className="px-3 py-1.5 rounded-full bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 hover:border-blue-200 text-xs font-semibold transition-colors shadow-2xs">
+                        {action.label}
+                    </Link>
+                ))}
+            </div>
+
             {/* Top Row: Visitor Analytics & Live Hit Counter */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 {/* 1. Unique Visitors Counter Card */}
@@ -168,7 +190,7 @@ const Dashboard = () => {
                                 Live Counter
                             </span>
                         </div>
-                        <div className="text-3xl sm:text-4xl font-extrabold text-white mt-3 tracking-tight">
+                        <div className="text-3xl sm:text-4xl font-extrabold text-white mt-3 tracking-tight tabular-nums">
                             {visitorStats.uniqueVisitors.toLocaleString()}
                         </div>
                         <p className="text-xs text-blue-200/80 mt-1">
@@ -196,7 +218,7 @@ const Dashboard = () => {
                                 All-Time
                             </span>
                         </div>
-                        <div className="text-3xl sm:text-4xl font-extrabold text-blue-950 mt-3 tracking-tight">
+                        <div className="text-3xl sm:text-4xl font-extrabold text-blue-950 mt-3 tracking-tight tabular-nums">
                             {visitorStats.totalHits.toLocaleString()}
                         </div>
                         <p className="text-xs text-gray-500 mt-1">
@@ -223,7 +245,7 @@ const Dashboard = () => {
                                 {sessions.length} Connected
                             </span>
                         </div>
-                        <div className="text-3xl sm:text-4xl font-extrabold text-blue-950 mt-3 tracking-tight">
+                        <div className="text-3xl sm:text-4xl font-extrabold text-blue-950 mt-3 tracking-tight tabular-nums">
                             {sessions.length} <span className="text-sm font-normal text-gray-500">device{sessions.length !== 1 ? "s" : ""}</span>
                         </div>
                         <p className="text-xs text-gray-500 mt-1">

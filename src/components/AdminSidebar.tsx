@@ -90,30 +90,29 @@ const AdminSidebar = ({ className, onClose }: SidebarProps) => {
     return (
         <div
             className={cn(
-                "flex flex-col h-full bg-slate-900 text-white w-64 border-r border-slate-800",
+                "flex flex-col h-full bg-slate-900 text-white w-56 border-r border-slate-800/90",
                 className,
             )}>
-            <div className="p-6 border-b border-slate-800 flex items-center justify-between">
+            <div className="px-4 py-4 border-b border-slate-800/90 flex items-center justify-between">
                 <div>
-                    <h2 className="text-xl font-bold text-orange-500 tracking-wide">
+                    <h2 className="text-lg font-bold text-orange-500 tracking-wide leading-tight">
                         RESONANCE
                     </h2>
-                    <p className="text-slate-400 text-xs font-medium">
+                    <p className="text-slate-400 text-[11px] font-medium">
                         Admin Management Suite
                     </p>
                 </div>
             </div>
 
-            <nav className="flex-1 px-3 py-4 space-y-1.5 overflow-y-auto">
-                <div className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    Content & System
+            <nav className="flex-1 px-2.5 py-3 space-y-1 overflow-y-auto">
+                <div className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                    Content &amp; System
                 </div>
                 {links.map((link) => {
                     const Icon = link.icon;
                     const isActive =
                         link.href === "/admin"
-                            ? location.pathname === "/admin" &&
-                              !location.search.includes("analytics=open")
+                            ? location.pathname === "/admin"
                             : link.matchPrefixes.some((prefix) =>
                                   location.pathname.startsWith(prefix),
                               );
@@ -124,14 +123,14 @@ const AdminSidebar = ({ className, onClose }: SidebarProps) => {
                             to={link.href}
                             onClick={onClose}
                             className={cn(
-                                "flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all",
+                                "flex items-center gap-2.5 px-3 py-2 rounded-lg text-[13px] font-medium transition-all",
                                 isActive
                                     ? "bg-gradient-to-r from-blue-600 to-blue-700 text-white shadow-sm"
-                                    : "text-slate-300 hover:bg-slate-800 hover:text-white",
+                                    : "text-slate-300 hover:bg-slate-800/70 hover:text-white",
                             )}>
                             <Icon
                                 className={cn(
-                                    "w-4 h-4",
+                                    "w-4 h-4 shrink-0",
                                     isActive
                                         ? "text-white"
                                         : link.href === "/admin/settings"
@@ -139,18 +138,19 @@ const AdminSidebar = ({ className, onClose }: SidebarProps) => {
                                           : "text-slate-400",
                                 )}
                             />
-                            <span>{link.label}</span>
+                            <span className="truncate">{link.label}</span>
                         </Link>
                     );
                 })}
             </nav>
 
-            <div className="p-3 border-t border-slate-800 space-y-1">
+            <div className="p-2.5 border-t border-slate-800/90 space-y-0.5">
                 <Link
                     to="/"
                     target="_blank"
-                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium text-slate-400 hover:bg-slate-800 hover:text-white transition-colors">
-                    <ExternalLink className="w-4 h-4 text-slate-400" />
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-400 hover:bg-slate-800/60 hover:text-white transition-colors">
+                    <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" />
                     <span>View Live Website</span>
                 </Link>
 
@@ -158,8 +158,8 @@ const AdminSidebar = ({ className, onClose }: SidebarProps) => {
                 <Button
                     variant="ghost"
                     onClick={handleLogout}
-                    className="w-full justify-start text-xs font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300 px-3.5 py-2.5 rounded-xl">
-                    <LogOut className="w-4 h-4 mr-3" />
+                    className="w-full justify-start h-8 text-xs font-medium text-red-400 hover:bg-red-500/10 hover:text-red-300 px-3 rounded-lg">
+                    <LogOut className="w-3.5 h-3.5 mr-2.5 shrink-0" />
                     Logout
                 </Button>
             </div>

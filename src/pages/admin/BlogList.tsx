@@ -11,6 +11,7 @@ import {
     Globe,
     EyeOff,
     FileEdit,
+    Clock,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -32,19 +33,31 @@ import {
     BlogStatus,
 } from "@/lib/siteData";
 
-type StatusFilter = "all" | BlogStatus;
+type StatusFilter = "all" | BlogStatus | "scheduled";
+
+function isBlogScheduled(blog: Pick<BlogPost, "status" | "publishedAt">): boolean {
+    if (blog.status === "draft" || !blog.publishedAt) return false;
+    const ts = Date.parse(blog.publishedAt);
+    return !Number.isNaN(ts) && ts > Date.now();
+}
 
 const BlogList = () => {
     const blogs = useSiteBlogs();
     const [searchQuery, setSearchQuery] = useState("");
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
 
-    const publishedCount = blogs.filter((b) => b.status !== "draft").length;
-    const draftCount = blogs.length - publishedCount;
+    const draftCount = blogs.filter((b) => b.status === "draft").length;
+    const scheduledCount = blogs.filter((b) => isBlogScheduled(b)).length;
+    const publishedCount = blogs.length - draftCount - scheduledCount;
 
     const query = searchQuery.toLowerCase();
     const filteredBlogs = blogs.filter((b) => {
-        const effectiveStatus: BlogStatus = b.status === "draft" ? "draft" : "published";
+        const effectiveStatus: Exclude<StatusFilter, "all"> =
+            b.status === "draft"
+                ? "draft"
+                : isBlogScheduled(b)
+                  ? "scheduled"
+                  : "published";
         if (statusFilter !== "all" && effectiveStatus !== statusFilter) return false;
         return (
             b.title.toLowerCase().includes(query) ||
@@ -144,6 +157,7 @@ const BlogList = () => {
                             [
                                 { id: "all", label: `All (${blogs.length})` },
                                 { id: "published", label: `Published (${publishedCount})` },
+                                { id: "scheduled", label: `Scheduled (${scheduledCount})` },
                                 { id: "draft", label: `Drafts (${draftCount})` },
                             ] as const
                         ).map((tab) => (
@@ -208,7 +222,9 @@ const BlogList = () => {
                                         className={`transition-colors ${
                                             isDraft
                                                 ? "bg-amber-50/35 hover:bg-amber-50/60"
-                                                : "hover:bg-slate-50/80"
+                                                : isBlogScheduled(blog)
+                                                  ? "bg-blue-50/30 hover:bg-blue-50/55"
+                                                  : "hover:bg-slate-50/80"
                                         }`}>
                                         <TableCell className="py-4">
                                             <div className="flex items-start gap-3">
@@ -222,7 +238,7 @@ const BlogList = () => {
                                                     </div>
                                                 )}
                                                 <div>
-                                                    {isDraft ? (
+                                                    {isDraft || isBlogScheduled(blog) ? (
                                                         <Link
                                                             to={`/admin/blogs/edit/${blog._id}`}
                                                             className="font-bold text-slate-800 hover:text-blue-700 transition-colors line-clamp-1 text-sm">
@@ -260,6 +276,11 @@ const BlogList = () => {
                                                     <FileEdit className="w-3 h-3" />
                                                     Draft
                                                 </span>
+                                            ) : isBlogScheduled(blog) ? (
+                                                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
+                                                    <Clock className="w-3 h-3" />
+                                                    Scheduled
+                                                </span>
                                             ) : (
                                                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
                                                     <Globe className="w-3 h-3" />
@@ -274,9 +295,9 @@ const BlogList = () => {
                                             </div>
                                         </TableCell>
                                         <TableCell className="text-xs text-slate-500">
-                                            <div className="flex items-center gap-1.5">
+                                            <div className="flex items-center gap-1.5 tabular-nums">
                                                 <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                                                {new Date(blog.createdAt).toLocaleDateString("en-US", {
+                                                {new Date(blog.publishedAt || blog.createdAt).toLocaleDateString("en-US", {
                                                     month: "short",
                                                     day: "numeric",
                                                     year: "numeric",

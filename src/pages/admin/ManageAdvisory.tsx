@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { CharCounter } from "@/components/admin/AdminEditorHelpers";
 import {
     Card,
     CardContent,
@@ -402,9 +403,12 @@ const ManageAdvisory: React.FC = () => {
 
                         {/* Description */}
                         <div>
-                            <Label htmlFor="advisorDesc" className="text-xs font-semibold text-gray-700">
-                                Description / Bio *
-                            </Label>
+                            <div className="flex items-center justify-between">
+                                <Label htmlFor="advisorDesc" className="text-xs font-semibold text-gray-700">
+                                    Description / Bio *
+                                </Label>
+                                <CharCounter value={formDesc} max={300} recommended />
+                            </div>
                             <Textarea
                                 id="advisorDesc"
                                 name="description"

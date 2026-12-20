@@ -63,8 +63,12 @@ import {
     Coffee,
     ListOrdered,
 } from "lucide-react";
+import "primereact/resources/themes/lara-light-blue/theme.css";
+import "primereact/resources/primereact.min.css";
+import "primeicons/primeicons.css";
 import { Editor } from "primereact/editor";
 import EventRegistrationWidget, { WidgetButtonStyle } from "@/components/EventRegistrationWidget";
+import { CharCounter, useUnsavedChanges } from "@/components/admin/AdminEditorHelpers";
 import { toast } from "sonner";
 
 const PLACEHOLDER_IMAGE = "/media/placeholder.png";
@@ -162,6 +166,9 @@ const EventEditor: React.FC = () => {
     const [formPeopleSections, setFormPeopleSections] = useState<EventPeopleSection[]>([]);
     const [formAgenda, setFormAgenda] = useState<EventAgendaItem[]>([]);
     const [isUploading, setIsUploading] = useState(false);
+    const [lastSavedAt, setLastSavedAt] = useState<string | undefined>(undefined);
+    const [isDirty, setIsDirty] = useState(false);
+    useUnsavedChanges(isDirty);
 
     // Load existing event data if editing
     useEffect(() => {
@@ -185,6 +192,7 @@ const EventEditor: React.FC = () => {
                 setFormIsHidden(Boolean(found.isHidden));
                 setFormBannerImage(found.bannerImage || "");
                 setFormBannerImageAlt(found.bannerImageAlt || "");
+                setLastSavedAt(found.updatedAt);
                 setFormCarouselEnabled(Boolean(found.carouselEnabled));
                 setFormCarouselInterval(
                     typeof found.carouselIntervalSeconds === "number" && found.carouselIntervalSeconds >= 1
@@ -854,6 +862,7 @@ const EventEditor: React.FC = () => {
             peopleSections: formPeopleSections,
             partners: flattenedPartners,
             agenda: finalAgenda,
+            updatedAt: new Date().toISOString(),
         };
 
         let updatedList: ResonanceEvent[];
@@ -1107,15 +1116,18 @@ const EventEditor: React.FC = () => {
             </div>
 
             {/* Main Form Content Container */}
-            <form onSubmit={handleSave} className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 space-y-6">
+            <form onSubmit={handleSave} onChange={() => setIsDirty(true)} className="bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200 space-y-6">
                 {/* ================= TAB 1: BASIC INFO & PERMALINK ================= */}
                 {activeTab === "info" && (
                     <div className="space-y-6">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-1.5">
-                                <Label htmlFor="ev-title" className="text-xs font-bold text-slate-700">
-                                    Event Title *
-                                </Label>
+                                <div className="flex items-center justify-between">
+                                    <Label htmlFor="ev-title" className="text-xs font-bold text-slate-700">
+                                        Event Title *
+                                    </Label>
+                                    <CharCounter value={formTitle} max={120} recommended />
+                                </div>
                                 <Input
                                     id="ev-title"
                                     name="title"
@@ -1290,10 +1302,13 @@ const EventEditor: React.FC = () => {
 
                         {/* Purpose Callout */}
                         <div className="space-y-1.5">
-                            <Label htmlFor="ev-purpose" className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
-                                <Target className="w-3.5 h-3.5 text-orange-500" />
-                                <span>Event Purpose & Why Attend</span>
-                            </Label>
+                            <div className="flex items-center justify-between">
+                                <Label htmlFor="ev-purpose" className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                    <Target className="w-3.5 h-3.5 text-orange-500" />
+                                    <span>Event Purpose & Why Attend</span>
+                                </Label>
+                                <CharCounter value={formPurpose} max={320} recommended />
+                            </div>
                             <Textarea
                                 id="ev-purpose"
                                 name="purpose"
@@ -2858,15 +2873,26 @@ const EventEditor: React.FC = () => {
                     </div>
                 )}
 
-                {/* Bottom Action Footer */}
-                <div className="pt-4 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        onClick={() => navigate("/admin/events")}
-                        className="rounded-xl text-xs text-slate-600">
-                        Cancel & Return
-                    </Button>
+                {/* Sticky Bottom Action Footer */}
+                <div className="sticky bottom-3 z-20 rounded-xl bg-white/95 backdrop-blur-sm border border-slate-200/90 shadow-lg px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => navigate("/admin/events")}
+                            className="rounded-xl text-xs text-slate-600">
+                            Cancel & Return
+                        </Button>
+                        <span className={`text-[11px] font-semibold ${isDirty ? "text-amber-700" : "text-emerald-700"}`}>
+                            {isDirty ? "Unsaved changes" : "Saved"}
+                        </span>
+                        {lastSavedAt && (
+                            <span className="text-[11px] text-slate-400 tabular-nums hidden md:inline">
+                                Last saved: {new Date(lastSavedAt).toLocaleString()}
+                            </span>
+                        )}
+                    </div>
 
                     <div className="flex items-center gap-2">
                         {activeTab !== "info" && (

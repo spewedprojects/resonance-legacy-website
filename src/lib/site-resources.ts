@@ -30,6 +30,7 @@ export interface ResourceBlogItem {
     image?: string;
     tags?: string[];
     status?: "draft" | "published";
+    publishedAt?: string | null;
     createdAt?: string;
 }
 
