@@ -39,6 +39,7 @@ import {
     EventPartnerSection,
 } from "@/lib/siteData";
 import EventRegistrationWidget from "@/components/EventRegistrationWidget";
+import NativeEventRegistrationForm from "@/components/NativeEventRegistrationForm";
 import EventShowcaseCarousel from "@/components/EventShowcaseCarousel";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
@@ -709,6 +710,11 @@ const EventDetail: React.FC = () => {
                             </section>
                         );
                     })()}
+
+                    {(event.registrationMode === "native" ||
+                        event.registrationMode === "both") && (
+                        <NativeEventRegistrationForm event={event} isPast={past} />
+                    )}
 
                     {/* Bottom CTA Card */}
                     <section className="bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-900 rounded-3xl p-8 sm:p-12 text-white shadow-xl flex flex-col md:flex-row items-center justify-between gap-6">

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Menu, ExternalLink, ChevronRight } from "lucide-react";
 import AdminSidebar from "@/components/AdminSidebar";
+import { AdminUserProvider } from "@/components/admin/AdminUserProvider";
 import { Button } from "@/components/ui/button";
 import { checkAuth } from "@/lib/auth";
 
@@ -23,12 +24,17 @@ function buildAdminBreadcrumbs(pathname: string): BreadcrumbItem[] {
         services: "Programs & Services",
         gallery: "Gallery Albums",
         events: "Events & Portal",
+        registrations: "Registrations",
         team: "Team & Advisory",
         advisory: "Team & Advisory",
         contact: "Contact Details",
         blogs: "Manage Blogs",
         enquiries: "Enquiries",
+        "page-copy": "Page Copy",
+        users: "Users & Roles",
+        audit: "Audit Log",
         settings: "Settings",
+        account: "My Account",
         new: "New",
         edit: "Edit",
         popout: "Pop-Out Editor",
@@ -89,6 +95,7 @@ const AdminLayout = () => {
     const breadcrumbs = buildAdminBreadcrumbs(location.pathname);
 
     return (
+        <AdminUserProvider>
         <div className="admin-shell flex h-screen bg-[#f3f6fb] overflow-hidden text-slate-900">
             {/* Mobile Sidebar Overlay */}
             {isSidebarOpen && (
@@ -172,6 +179,7 @@ const AdminLayout = () => {
                 </main>
             </div>
         </div>
+        </AdminUserProvider>
     );
 };
 

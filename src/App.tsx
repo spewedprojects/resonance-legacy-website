@@ -27,6 +27,11 @@ import ManageProgramsAndServices from "./pages/admin/ManageProgramsAndServices";
 import ManageGallery from "./pages/admin/ManageGallery";
 import ManageEvents from "./pages/admin/ManageEvents";
 import EventEditor from "./pages/admin/EventEditor";
+import ManageRegistrations from "./pages/admin/ManageRegistrations";
+import ManagePageCopy from "./pages/admin/ManagePageCopy";
+import ManageUsers from "./pages/admin/ManageUsers";
+import AuditLog from "./pages/admin/AuditLog";
+import MyAccount from "./pages/admin/MyAccount";
 import Enquiries from "./pages/admin/Enquiries";
 import AdminSettings from "./pages/admin/AdminSettings";
 import Events from "./pages/Events";
@@ -83,6 +88,7 @@ const App = () => {
                         <Route path="events" element={<ManageEvents />} />
                         <Route path="events/new" element={<EventEditor />} />
                         <Route path="events/edit/:id" element={<EventEditor />} />
+                        <Route path="registrations" element={<ManageRegistrations />} />
                         <Route path="team" element={<ManageTeamAndAdvisory />} />
                         <Route path="advisory" element={<ManageTeamAndAdvisory />} />
                         <Route path="contact" element={<ManageContact />} />
@@ -90,7 +96,11 @@ const App = () => {
                         <Route path="blogs" element={<BlogList />} />
                         <Route path="blogs/new" element={<BlogEditor />} />
                         <Route path="blogs/edit/:id" element={<BlogEditor />} />
+                        <Route path="page-copy" element={<ManagePageCopy />} />
+                        <Route path="users" element={<ManageUsers />} />
+                        <Route path="audit" element={<AuditLog />} />
                         <Route path="settings" element={<AdminSettings />} />
+                        <Route path="account" element={<MyAccount />} />
                     </Route>
                     {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                     <Route path="*" element={<NotFound />} />

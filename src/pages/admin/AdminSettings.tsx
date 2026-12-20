@@ -75,6 +75,7 @@ import {
     useSiteServices,
     useSiteSettings,
     useSiteLegal,
+    useSitePageCopy,
     useSiteTeam,
     useSiteVisitorStats,
     useSiteSessions,
@@ -91,6 +92,7 @@ import {
     saveStoredServices,
     saveStoredSettings,
     saveStoredLegal,
+    saveStoredPageCopy,
     saveStoredTeam,
     saveStoredVisitorStats,
     getStoredAdvisors,
@@ -104,6 +106,7 @@ import {
     getStoredServices,
     getStoredSettings,
     getStoredLegal,
+    getStoredPageCopy,
     getStoredTeam,
     getVisitorStats,
     normalizeErpUrl,
@@ -197,6 +200,7 @@ const AdminSettings: React.FC = () => {
     const albums = useSiteAlbums();
     const settings = useSiteSettings();
     const legal = useSiteLegal();
+    const pageCopy = useSitePageCopy();
     const eventsConfig = useSiteEventsConfig();
     const events = useSiteEvents();
     const blogs = useSiteBlogs();
@@ -534,6 +538,7 @@ const AdminSettings: React.FC = () => {
                 albums,
                 settings,
                 legal,
+                pageCopy,
                 eventsConfig,
                 events,
                 blogs,
@@ -549,6 +554,7 @@ const AdminSettings: React.FC = () => {
             albums,
             settings,
             legal,
+            pageCopy,
             eventsConfig,
             events,
             blogs,
@@ -706,6 +712,7 @@ const AdminSettings: React.FC = () => {
                     albums: getStoredAlbums(),
                     settings: getStoredSettings(),
                     legal: getStoredLegal(),
+                    pageCopy: getStoredPageCopy(),
                     eventsConfig: getStoredEventsConfig(),
                     events: getStoredEvents(),
                     blogs: getStoredBlogs(),
@@ -813,6 +820,9 @@ const AdminSettings: React.FC = () => {
                 if (Array.isArray(sc.events)) saveStoredEvents(sc.events);
                 if (sc.contact && typeof sc.contact === "object") {
                     saveStoredContact(sc.contact);
+                }
+                if (sc.pageCopy && typeof sc.pageCopy === "object") {
+                    saveStoredPageCopy(sc.pageCopy);
                 }
             }
 
@@ -1754,7 +1764,13 @@ const AdminSettings: React.FC = () => {
                                                 </div>
                                                 <p className="text-[11px] text-slate-500 truncate">
                                                     {s.browser} • {s.os}
+                                                    {s.userEmail ? ` • ${s.userEmail}` : ""}
                                                 </p>
+                                                {s.deviceId && (
+                                                    <p className="text-[10px] text-slate-400 font-mono truncate">
+                                                        ID: {s.deviceId}
+                                                    </p>
+                                                )}
                                             </div>
                                         </div>
                                         {!s.isCurrent && (

@@ -9,6 +9,7 @@ import {
     saveStoredEventsConfig,
     DEFAULT_EVENTS,
     DEFAULT_EVENTS_CONFIG,
+    getRegistrationCountsByEvent,
     ResonanceEvent,
     EventsConfig,
     isEventPast,
@@ -100,6 +101,13 @@ const ManageEvents: React.FC = () => {
     };
 
     const handleDelete = (id: string, title: string) => {
+        const regCount = getRegistrationCountsByEvent()[id] || 0;
+        if (regCount > 0) {
+            toast.error(
+                `"${title}" has ${regCount} registration(s) and cannot be deleted. Click "Hide" to unpublish it instead.`,
+            );
+            return;
+        }
         if (confirm(`Are you sure you want to delete event "${title}"?`)) {
             const updated = events.filter((ev) => ev.id !== id && ev.slug !== id);
             saveStoredEvents(updated);

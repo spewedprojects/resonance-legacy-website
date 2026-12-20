@@ -26,6 +26,7 @@ import type {
     ContactInfo,
     EventsConfig,
     LegalContent,
+    PageCopyContent,
     Program,
     ResonanceEvent,
     Service,
@@ -43,6 +44,7 @@ export interface BackupSiteContentPayload {
     albums: Album[];
     settings: SiteSettings;
     legal?: LegalContent;
+    pageCopy?: PageCopyContent;
     eventsConfig: EventsConfig;
     events: ResonanceEvent[];
 }
@@ -214,6 +216,7 @@ export async function buildBackupZipBlob(
         albums: input.albums,
         settings: input.settings,
         legal: input.legal,
+        pageCopy: input.pageCopy,
         eventsConfig: input.eventsConfig,
         events: input.events,
     };

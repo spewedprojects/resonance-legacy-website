@@ -11,6 +11,7 @@ import type {
     ContactInfo,
     EventsConfig,
     LegalContent,
+    PageCopyContent,
     Program,
     ResonanceEvent,
     Service,
@@ -580,6 +581,7 @@ export interface AnalyzeResourcesInput {
     albums: Album[];
     settings: SiteSettings;
     legal?: LegalContent;
+    pageCopy?: PageCopyContent;
     eventsConfig: EventsConfig;
     events: ResonanceEvent[];
     blogs: ResourceBlogItem[];
@@ -906,6 +908,62 @@ export function analyzeWebsiteResources(
             adminRoute: "/admin/settings?tab=security",
             adminLabel: "Settings -> Social Share Image",
         });
+    }
+
+    if (input.pageCopy) {
+        const pc = input.pageCopy;
+        const pageImages: {
+            url?: string;
+            label: string;
+            section: string;
+            publicRoute: string;
+            publicLabel: string;
+        }[] = [
+            { url: pc.homeHeroLogo, label: "Homepage Hero Emblem Logo (Custom)", section: "Homepage Hero", publicRoute: "/", publicLabel: "Home (/)" },
+            { url: pc.homeEmpowerImage, label: "Empowerment Workforce Illustration (Custom)", section: "Homepage Content", publicRoute: "/", publicLabel: "Home (/)" },
+            { url: pc.homeWelcomeImage, label: "Welcome Section Side Image (Custom)", section: "Homepage Content", publicRoute: "/", publicLabel: "Home (/)" },
+            { url: pc.homeVisionImage, label: "Homepage Vision Illustration (Custom)", section: "Homepage Content", publicRoute: "/", publicLabel: "Home (/)" },
+            { url: pc.homeMissionImage, label: "Homepage Mission Illustration (Custom)", section: "Homepage Content", publicRoute: "/", publicLabel: "Home (/)" },
+            { url: pc.homeFocusImage, label: "Homepage Focus Areas Illustration (Custom)", section: "Homepage Content", publicRoute: "/", publicLabel: "Home (/)" },
+            { url: pc.homeWhyChooseImage, label: "Why Choose Resonance Photo (Custom)", section: "Homepage Content", publicRoute: "/", publicLabel: "Home (/)" },
+            { url: pc.homeFounderImage, label: "Founder & MD Portrait (Custom)", section: "Homepage Content", publicRoute: "/", publicLabel: "Home (/)" },
+            { url: pc.aboutVisionImage, label: "About Us Mission/Vision Image (Custom)", section: "About Us Page", publicRoute: "/about", publicLabel: "About (/about)" },
+        ];
+        for (const img of pageImages) {
+            if (!img.url?.trim()) continue;
+            const res = getOrCreateResource(img.url.trim(), { label: img.label, category: img.section });
+            addUsage(res, {
+                section: img.section,
+                itemTitle: img.label,
+                fieldLabel: "Page Copy Custom Image",
+                publicRoute: img.publicRoute,
+                publicLabel: img.publicLabel,
+                adminRoute: "/admin/page-copy",
+                adminLabel: "Page Copy",
+            });
+        }
+        const scanPartners = (list: typeof pc.industryPartners, groupTitle: string) => {
+            if (!Array.isArray(list)) return;
+            list.forEach((p, idx) => {
+                if (p?.logo?.trim()) {
+                    const res = getOrCreateResource(p.logo.trim(), {
+                        label: `${groupTitle} — ${p.name || `#${idx + 1}`}`,
+                        category: "Homepage Partner Logos",
+                    });
+                    addUsage(res, {
+                        section: "Homepage Partner Logos",
+                        itemTitle: p.name || `${groupTitle} #${idx + 1}`,
+                        fieldLabel: p.hidden ? "Partner Logo (Hidden)" : "Partner Logo",
+                        publicRoute: "/",
+                        publicLabel: "Home (/)",
+                        adminRoute: "/admin/page-copy",
+                        adminLabel: "Page Copy -> Partners",
+                    });
+                }
+            });
+        };
+        scanPartners(pc.industryPartners, "Industry Partner");
+        scanPartners(pc.governmentPartners, "Government Partner");
     }
 
     if (input.eventsConfig?.portalUrl) {

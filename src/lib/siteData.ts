@@ -36,10 +36,17 @@ export interface VisitorStats {
 
 export interface DeviceSession {
     id: string;
+    deviceId?: string;
+    userId?: string;
+    userName?: string;
+    userEmail?: string;
+    userRole?: string;
     deviceName: string;
     browser: string;
     os: string;
     ip: string;
+    lastIp?: string;
+    ipHistory?: string[];
     loginTime: string;
     lastActive: string;
     isCurrent: boolean;
@@ -147,6 +154,351 @@ export interface LegalContent {
     termsTitle?: string;
     termsUpdated?: string;
     termsContent?: string;
+}
+
+export const PAGE_COPY_ICONS = [
+    "GraduationCap",
+    "Users",
+    "Building",
+    "Lightbulb",
+    "TrendingUp",
+    "FileText",
+    "Award",
+    "Trophy",
+    "Heart",
+    "Globe",
+    "Eye",
+] as const;
+
+export type PageCopyIconName = (typeof PAGE_COPY_ICONS)[number];
+
+export interface FocusAreaItem {
+    id: string;
+    icon: PageCopyIconName;
+    text: string;
+}
+
+export interface PartnerLogoItem {
+    id: string;
+    name: string;
+    logo: string;
+    url?: string;
+    hidden?: boolean;
+}
+
+export interface AboutCoreValueItem {
+    id: string;
+    icon: PageCopyIconName;
+    title: string;
+    desc: string;
+}
+
+export interface ImpactStatItem {
+    id: string;
+    value: string;
+    label: string;
+}
+
+export interface PageCopyContent {
+    homeHeroLogo?: string;
+    homeHeroLogoAlt?: string;
+    homeHeroTagline?: string;
+    homeEmpowerTitle?: string;
+    homeEmpowerImage?: string;
+    homeEmpowerImageAlt?: string;
+    homeEmpowerSubtitle?: string;
+
+    homeWelcomeHeadingTop?: string;
+    homeWelcomeHeadingBottom?: string;
+    homeWelcomeText?: string;
+    homeWelcomeImage?: string;
+    homeWelcomeImageAlt?: string;
+    homeEdgeHeading?: string;
+    homeEdgePoints?: string;
+
+    homeVisionHeading?: string;
+    homeVision?: string;
+    homeVisionImage?: string;
+    homeVisionImageAlt?: string;
+    homeMissionHeading?: string;
+    homeMission1?: string;
+    homeMission2?: string;
+    homeMission3?: string;
+    homeMissionImage?: string;
+    homeMissionImageAlt?: string;
+
+    homeFocusHeadingBold?: string;
+    homeFocusHeadingLight?: string;
+    homeFocusItems?: FocusAreaItem[];
+    homeFocusImage?: string;
+    homeFocusImageAlt?: string;
+
+    industryPartnersHeadingPrefix?: string;
+    industryPartnersHeadingHighlight?: string;
+    industryPartners?: PartnerLogoItem[];
+    govPartnersHeadingPrefix?: string;
+    govPartnersHeadingHighlight?: string;
+    governmentPartners?: PartnerLogoItem[];
+
+    homeWhyTitlePrefix?: string;
+    homeWhyTitleHighlight?: string;
+    homeWhyChooseHeading?: string;
+    homeWhyChooseBody?: string;
+    homeWhyChoosePoints?: string;
+    homeWhyChooseImage?: string;
+    homeWhyChooseImageAlt?: string;
+
+    homeFounderHeadingPrefix?: string;
+    homeFounderHeadingHighlight?: string;
+    homeFounderName?: string;
+    homeFounderBio?: string;
+    homeFounderImage?: string;
+    homeFounderImageAlt?: string;
+    homeFounderTags?: string[];
+    homeAdvisoryHeadingPrefix?: string;
+    homeAdvisoryHeadingHighlight?: string;
+
+    aboutHeroTitle?: string;
+    aboutHeroSubtitle?: string;
+    aboutMissionHeading?: string;
+    aboutMission?: string;
+    aboutVisionHeading?: string;
+    aboutVision?: string;
+    aboutVisionImage?: string;
+    aboutVisionImageAlt?: string;
+
+    aboutValuesHeading?: string;
+    aboutValuesSubtitle?: string;
+    aboutValues?: AboutCoreValueItem[];
+    aboutValuesJson?: string;
+
+    aboutImpactHeading?: string;
+    aboutImpactSubtitle?: string;
+    aboutImpactStats?: ImpactStatItem[];
+    aboutTeamTitle?: string;
+    aboutTeamHighlight?: string;
+    aboutTeamSubtitle?: string;
+    aboutCtaHeading?: string;
+    aboutCtaText?: string;
+    aboutCtaButtonLabel?: string;
+    aboutCtaButtonUrl?: string;
+}
+
+export const DEFAULT_HOME_FOCUS_ITEMS: FocusAreaItem[] = [
+    { id: "focus-1", icon: "GraduationCap", text: "Employability & Skills Training" },
+    { id: "focus-2", icon: "Users", text: "Apprenticeship & Staffing" },
+    { id: "focus-3", icon: "Building", text: "Industry Academia Government Collaboration" },
+    { id: "focus-4", icon: "Lightbulb", text: "Entrepreneurship Development" },
+    { id: "focus-5", icon: "TrendingUp", text: "Startup Incubation" },
+    { id: "focus-6", icon: "FileText", text: "Policy Implementation" },
+];
+
+export const DEFAULT_INDUSTRY_PARTNERS: PartnerLogoItem[] = Array.from(
+    { length: 21 },
+    (_, i) => ({
+        id: `ind-partner-${i + 1}`,
+        name: `Industry Partner ${i + 1}`,
+        logo: `/images/clients/${i + 1}.svg`,
+        url: "",
+    }),
+);
+
+export const DEFAULT_GOVERNMENT_PARTNERS: PartnerLogoItem[] = Array.from(
+    { length: 12 },
+    (_, i) => ({
+        id: `gov-partner-${i + 1}`,
+        name: `Government Partner ${i + 1}`,
+        logo: `/images/govlogo/${i + 1}.svg`,
+        url: "",
+    }),
+);
+
+export const DEFAULT_FOUNDER_TAGS: string[] = [
+    "Visionary",
+    "Mentor",
+    "Awarded",
+    "Author",
+];
+
+export const DEFAULT_ABOUT_CORE_VALUES: AboutCoreValueItem[] = [
+    {
+        id: "val-1",
+        icon: "Lightbulb",
+        title: "Innovation",
+        desc: "Championing creative solutions for real-world challenges.",
+    },
+    {
+        id: "val-2",
+        icon: "Users",
+        title: "Empowerment",
+        desc: "Equipping individuals with skills and opportunity.",
+    },
+    {
+        id: "val-3",
+        icon: "Building",
+        title: "Collaboration",
+        desc: "Bridging academia, industry and government.",
+    },
+    {
+        id: "val-4",
+        icon: "Trophy",
+        title: "Excellence",
+        desc: "Delivering impact with quality and consistency.",
+    },
+    {
+        id: "val-5",
+        icon: "Heart",
+        title: "Integrity",
+        desc: "Transparent, accountable relationships.",
+    },
+    {
+        id: "val-6",
+        icon: "Globe",
+        title: "Inclusivity",
+        desc: "Creating access across regions and backgrounds.",
+    },
+];
+
+export const DEFAULT_ABOUT_IMPACT_STATS: ImpactStatItem[] = [
+    { id: "stat-1", value: "25,000+", label: "Candidates Onboarded" },
+    { id: "stat-2", value: "100+", label: "Establishments" },
+    { id: "stat-3", value: "50+", label: "Active Partnerships" },
+    { id: "stat-4", value: "75%", label: "Placement Conversion" },
+];
+
+export const DEFAULT_PAGE_COPY: PageCopyContent = {
+    homeHeroTagline: "",
+    homeEmpowerTitle: "",
+    homeEmpowerSubtitle: "",
+    homeWelcomeText: "",
+    homeVision: "",
+    homeMission1: "",
+    homeMission2: "",
+    homeMission3: "",
+    homeWhyChooseHeading: "",
+    homeWhyChooseBody: "",
+    homeWhyChoosePoints: "",
+    homeFounderName: "",
+    homeFounderBio: "",
+    aboutHeroTitle: "",
+    aboutHeroSubtitle: "",
+    aboutMission: "",
+    aboutVision: "",
+};
+
+export const PAGE_COPY_FALLBACKS = {
+    homeHeroLogo: "/images/page1/resonancelogo.svg",
+    homeHeroLogoAlt: "Resonance Logo",
+    homeHeroTagline: "Entrepreneurship & Employability Solutions Pvt Ltd.",
+    homeEmpowerTitle: "Empowering India’s Skilled Workforce & Entrepreneurs",
+    homeEmpowerImage: "/media/workforce1.png",
+    homeEmpowerImageAlt: "Workforce",
+    homeEmpowerSubtitle:
+        "Resonance Solutions – Bridging Skills, Employability & Sustainability",
+
+    homeWelcomeHeadingTop: "Welcome to",
+    homeWelcomeHeadingBottom: "Our Company",
+    homeWelcomeText:
+        "A dynamic social enterprise advancing entrepreneurship and employability through skill development, strategic partnerships and innovation.",
+    homeWelcomeImage: "/media/audience.png",
+    homeWelcomeImageAlt: "Audience",
+    homeEdgeHeading: "Our Edge:",
+    homeEdgePoints: [
+        "Govt-aligned programs (NATS, NAPS, WISTA, AEDP)",
+        "Strong Academia - Industry - Government linkages",
+        "Onboarded 25,000 Candidates in 100+ Establishments",
+    ].join("\n"),
+
+    homeVisionHeading: "Vision",
+    homeVision:
+        "To ignite a vibrant entrepreneurial culture and equip the youth with employable skills to create a robust industrial workforce for the nation and beyond.",
+    homeVisionImage: "/media/vision.png",
+    homeVisionImageAlt: "Vision",
+    homeMissionHeading: "Mission",
+    homeMission1:
+        "To establish a strong framework that empowers entrepreneurs to overcome challenges and develop scalable, sustainable businesses.",
+    homeMission2:
+        "To champion innovation as a key driver of India's economic advancement.",
+    homeMission3:
+        "To foster job creation, financial inclusivity and GDP growth through the success of entrepreneurial ventures.",
+    homeMissionImage: "/media/bonding.png",
+    homeMissionImageAlt: "Bonding",
+
+    homeFocusHeadingBold: "Our Focus",
+    homeFocusHeadingLight: "Area's",
+    homeFocusImage: "/media/focusArea.png",
+    homeFocusImageAlt: "Focus Area",
+
+    industryPartnersHeadingPrefix: "Industry",
+    industryPartnersHeadingHighlight: "Partners",
+    govPartnersHeadingPrefix: "Government",
+    govPartnersHeadingHighlight: "Partners",
+
+    homeWhyTitlePrefix: "Why Choose",
+    homeWhyTitleHighlight: "Resonance",
+    homeWhyChooseHeading: "Influential Trainers Certified by:",
+    homeWhyChooseBody:
+        "Dynamic team of young professionals connected with the grassroot level in all cross sections of the society. Created impact in socio-economic upliftment through employable skills training, job facilitation & wealth-creating entrepreneurship trainings.",
+    homeWhyChoosePoints: [
+        "Ministry of Entrepreneurship & Skill Development",
+        "Center for Innovation & AICTE, Ministry of Education, GOI",
+        "Department of Science & Technology, GOI",
+        "National Institute of Entrepreneurship & Small Business Development, MSME",
+        "Entrepreneurship Development Institute of India, EDII",
+        "International Finance Corporation, World Bank Group",
+    ].join("\n"),
+    homeWhyChooseImage:
+        "https://images.unsplash.com/photo-1734519654307-ceb306e4073a?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+    homeWhyChooseImageAlt: "Team collaboration",
+
+    homeFounderHeadingPrefix: "Founder &",
+    homeFounderHeadingHighlight: "MD",
+    homeFounderName: "Vivek Somnath Sinare",
+    homeFounderBio:
+        'A seasoned socio-economic development leader with 20+ years of expertise in entrepreneurship training and large-scale skill development across India. A Gold Medalist and certified trainer by the IFC, World Bank, and NIESBUD, Vivek has empowered over 25,000 youth through industry-integrated programs. He has held national leadership roles in premier skilling institutions and is a passionate advocate for "Viksit Bharat," delivering impactful sessions at top universities nationwide.',
+    homeFounderImage: "/images/founder/found23.png",
+    homeFounderImageAlt: "Vivek Somnath Sinare - Founder & MD",
+    homeAdvisoryHeadingPrefix: "Meet Our Best",
+    homeAdvisoryHeadingHighlight: "Advisory",
+
+    aboutHeroTitle: "About Us",
+    aboutHeroSubtitle:
+        "Building India’s future by empowering entrepreneurs and skilled talent through trusted partnerships, innovation, and impact-driven programs.",
+    aboutMissionHeading: "Our Mission",
+    aboutMission:
+        "To establish a resilient ecosystem where entrepreneurs and the workforce are equipped with the skills, resources, and networks needed to drive sustainable economic growth.",
+    aboutVisionHeading: "Our Vision",
+    aboutVision:
+        "To ignite an entrepreneurial and skilled movement across India that creates jobs, fosters innovation, and builds industry-aligned capability at scale.",
+    aboutVisionImage: "/media/focusArea.png",
+    aboutVisionImageAlt: "Vision Illustration",
+    aboutValuesHeading: "Core Values",
+    aboutValuesSubtitle: "The principles that guide everything we do.",
+    aboutImpactHeading: "Our Impact",
+    aboutImpactSubtitle: "Numbers that reflect the scale and depth of our work.",
+    aboutTeamTitle: "Our Dedicated",
+    aboutTeamHighlight: "Team",
+    aboutTeamSubtitle:
+        "Meet the leaders, mentors, and experts shaping entrepreneurship and workforce readiness.",
+    aboutCtaHeading: "Join Us in Creating Impact",
+    aboutCtaText:
+        "Whether you're an entrepreneur, partner, or aspiring talent — there's a place for you in the movement.",
+    aboutCtaButtonLabel: "Partner With Us",
+    aboutCtaButtonUrl: "/contact",
+};
+
+export interface EventRegistrationRecord {
+    id: string;
+    eventId: string;
+    eventTitle: string;
+    name: string;
+    email: string;
+    phone?: string;
+    organization?: string;
+    designation?: string;
+    notes?: string;
+    status: "confirmed" | "cancelled";
+    createdAt: string;
 }
 
 export function normalizeSafeUrl(
@@ -306,6 +658,10 @@ export interface ResonanceEvent {
     isHidden?: boolean;
     registrationSnippet?: string;
     registrationUrl?: string;
+    registrationMode?: "embed" | "native" | "both";
+    registrationCapacity?: number | null;
+    registrationDeadline?: string | null;
+    registrationsClosed?: boolean;
     buttonStyle?: "gradient" | "navy" | "glow" | "classic";
     partnerGridColumns?: 2 | 3 | 4 | 5;
     partners?: EventPartner[];
@@ -1174,6 +1530,8 @@ const STORAGE_KEYS = {
     ALBUMS: "resonance_albums_data",
     SETTINGS: "resonance_site_settings_data",
     LEGAL: "resonance_legal_data",
+    PAGE_COPY: "resonance_page_copy_data",
+    EVENT_REGISTRATIONS: "resonance_event_registrations",
     EVENTS_CONFIG: "resonance_events_config",
     EVENTS: "resonance_events_data",
     ANALYTICS: "resonance_site_analytics",
@@ -1583,6 +1941,98 @@ export const saveStoredLegal = (legal: LegalContent) => {
     }
 };
 
+export const getStoredPageCopy = (): PageCopyContent => {
+    if (typeof window === "undefined") return DEFAULT_PAGE_COPY;
+    try {
+        const data = localStorage.getItem(STORAGE_KEYS.PAGE_COPY);
+        if (data) {
+            const parsed = JSON.parse(data);
+            if (parsed && typeof parsed === "object") {
+                return { ...DEFAULT_PAGE_COPY, ...parsed };
+            }
+        }
+    } catch {
+        // ignore
+    }
+    return DEFAULT_PAGE_COPY;
+};
+
+export const saveStoredPageCopy = (pageCopy: PageCopyContent) => {
+    if (typeof window === "undefined") return;
+    try {
+        localStorage.setItem(STORAGE_KEYS.PAGE_COPY, JSON.stringify(pageCopy));
+        notifyDataChange(STORAGE_KEYS.PAGE_COPY);
+        syncToCloud(STORAGE_KEYS.PAGE_COPY, pageCopy);
+    } catch {
+        // ignore
+    }
+};
+
+export const getStoredEventRegistrations = (): EventRegistrationRecord[] => {
+    if (typeof window === "undefined") return [];
+    try {
+        const raw = localStorage.getItem(STORAGE_KEYS.EVENT_REGISTRATIONS);
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+        }
+    } catch {
+        // ignore
+    }
+    return [];
+};
+
+export const addEventRegistration = (
+    payload: Omit<EventRegistrationRecord, "id" | "status" | "createdAt">,
+): { ok: boolean; message: string; record?: EventRegistrationRecord } => {
+    const email = payload.email.trim().toLowerCase();
+    const list = getStoredEventRegistrations();
+    if (list.some((r) => r.eventId === payload.eventId && r.email === email)) {
+        return {
+            ok: false,
+            message: "This email address is already registered for this event.",
+        };
+    }
+    const event = getStoredEvents().find((e) => e.id === payload.eventId);
+    if (
+        event?.registrationCapacity &&
+        event.registrationCapacity > 0 &&
+        list.filter((r) => r.eventId === payload.eventId && r.status !== "cancelled")
+            .length >= event.registrationCapacity
+    ) {
+        return { ok: false, message: "Sorry, all seats for this event have been filled." };
+    }
+    const record: EventRegistrationRecord = {
+        ...payload,
+        id: `reg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+        email,
+        status: "confirmed",
+        createdAt: new Date().toISOString(),
+    };
+    localStorage.setItem(STORAGE_KEYS.EVENT_REGISTRATIONS, JSON.stringify([record, ...list]));
+    notifyDataChange(STORAGE_KEYS.EVENT_REGISTRATIONS);
+    return {
+        ok: true,
+        message: `Thank you, ${payload.name}! Your registration for "${payload.eventTitle}" is confirmed.`,
+        record,
+    };
+};
+
+export const deleteEventRegistration = (id: string) => {
+    const updated = getStoredEventRegistrations().filter((r) => r.id !== id);
+    localStorage.setItem(STORAGE_KEYS.EVENT_REGISTRATIONS, JSON.stringify(updated));
+    notifyDataChange(STORAGE_KEYS.EVENT_REGISTRATIONS);
+};
+
+export const getRegistrationCountsByEvent = (): Record<string, number> => {
+    const counts: Record<string, number> = {};
+    for (const r of getStoredEventRegistrations()) {
+        if (r.status === "cancelled") continue;
+        counts[r.eventId] = (counts[r.eventId] || 0) + 1;
+    }
+    return counts;
+};
+
 // EVENTS CONFIG
 export const getStoredEventsConfig = (): EventsConfig => {
     if (typeof window === "undefined") return DEFAULT_EVENTS_CONFIG;
@@ -1873,6 +2323,31 @@ export const useSiteLegal = () => {
     }, []);
 
     return legal;
+};
+
+export const useSitePageCopy = () => {
+    const [pageCopy, setPageCopy] = useState<PageCopyContent>(getStoredPageCopy);
+
+    useEffect(() => {
+        const handler = (e: Event) => {
+            const customEvent = e as CustomEvent;
+            if (
+                !customEvent.detail ||
+                customEvent.detail.key === STORAGE_KEYS.PAGE_COPY ||
+                customEvent.detail.key === "all"
+            ) {
+                setPageCopy(getStoredPageCopy());
+            }
+        };
+        window.addEventListener("siteDataUpdated", handler);
+        window.addEventListener("storage", handler);
+        return () => {
+            window.removeEventListener("siteDataUpdated", handler);
+            window.removeEventListener("storage", handler);
+        };
+    }, []);
+
+    return pageCopy;
 };
 
 export const useSiteEventsConfig = () => {

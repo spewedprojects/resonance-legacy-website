@@ -1,7 +1,4 @@
 import {
-    Mail,
-    Phone,
-    MapPin,
     Target,
     Eye,
     Users,
@@ -15,19 +12,18 @@ import {
     Code,
     Rocket,
     HandHeart,
-    Factory,
-    Handshake,
     Mouse,
     Minus,
     ArrowLeft,
     ArrowRight,
     Grid,
     Layers,
+    Trophy,
+    Heart,
+    Globe,
     Sparkles,
 } from "lucide-react";
 import { Button } from "../components/ui/button";
-import ResonanceLogo from "../components/ui/ResonanceLogo";
-import ResonanceLogoNav from "../components/ui/ResonanceLogoNav";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import TeamSection from "@/components/TeamSection";
@@ -41,12 +37,34 @@ import {
     DialogDescription,
 } from "@/components/ui/dialog";
 import {
+    DEFAULT_FOUNDER_TAGS,
+    DEFAULT_GOVERNMENT_PARTNERS,
+    DEFAULT_HOME_FOCUS_ITEMS,
+    DEFAULT_INDUSTRY_PARTNERS,
+    PAGE_COPY_FALLBACKS,
     useSiteAdvisors,
-    useSiteTeam,
     useSitePrograms,
     useSiteServices,
     useSiteSettings,
+    useSitePageCopy,
+    type PageCopyIconName,
 } from "@/lib/siteData";
+
+const FOCUS_ICONS: Record<PageCopyIconName, React.ElementType> = {
+    GraduationCap,
+    Users,
+    Building,
+    Lightbulb,
+    TrendingUp,
+    FileText,
+    Award,
+    Trophy,
+    Heart,
+    Globe,
+    Eye,
+};
+
+const FOUNDER_TAG_ICONS = [Eye, Users, Award, FileText, Trophy, Lightbulb, Globe, Heart];
 
 const SERVICE_ICONS: Record<string, React.ElementType> = {
     Users,
@@ -65,10 +83,128 @@ const SERVICE_ICONS: Record<string, React.ElementType> = {
 
 const Index = () => {
     const advisors = useSiteAdvisors();
-    const team = useSiteTeam();
     const programs = useSitePrograms();
     const services = useSiteServices();
     const settings = useSiteSettings();
+    const pageCopy = useSitePageCopy();
+    const heroLogo = pageCopy.homeHeroLogo?.trim() || PAGE_COPY_FALLBACKS.homeHeroLogo;
+    const heroLogoAlt = pageCopy.homeHeroLogoAlt?.trim() || PAGE_COPY_FALLBACKS.homeHeroLogoAlt;
+    const heroTagline = pageCopy.homeHeroTagline?.trim() || PAGE_COPY_FALLBACKS.homeHeroTagline;
+    const empowerTitle = pageCopy.homeEmpowerTitle?.trim() || PAGE_COPY_FALLBACKS.homeEmpowerTitle;
+    const empowerImage = pageCopy.homeEmpowerImage?.trim() || PAGE_COPY_FALLBACKS.homeEmpowerImage;
+    const empowerImageAlt =
+        pageCopy.homeEmpowerImageAlt?.trim() || PAGE_COPY_FALLBACKS.homeEmpowerImageAlt;
+    const empowerSubtitle =
+        pageCopy.homeEmpowerSubtitle?.trim() || PAGE_COPY_FALLBACKS.homeEmpowerSubtitle;
+
+    const welcomeHeadingTop =
+        pageCopy.homeWelcomeHeadingTop?.trim() || PAGE_COPY_FALLBACKS.homeWelcomeHeadingTop;
+    const welcomeHeadingBottom =
+        pageCopy.homeWelcomeHeadingBottom?.trim() || PAGE_COPY_FALLBACKS.homeWelcomeHeadingBottom;
+    const welcomeText = pageCopy.homeWelcomeText?.trim() || PAGE_COPY_FALLBACKS.homeWelcomeText;
+    const welcomeImage = pageCopy.homeWelcomeImage?.trim() || PAGE_COPY_FALLBACKS.homeWelcomeImage;
+    const welcomeImageAlt =
+        pageCopy.homeWelcomeImageAlt?.trim() || PAGE_COPY_FALLBACKS.homeWelcomeImageAlt;
+    const edgeHeading = pageCopy.homeEdgeHeading?.trim() || PAGE_COPY_FALLBACKS.homeEdgeHeading;
+    const edgePoints = (
+        pageCopy.homeEdgePoints?.trim() || PAGE_COPY_FALLBACKS.homeEdgePoints
+    )
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+    const visionHeading =
+        pageCopy.homeVisionHeading?.trim() || PAGE_COPY_FALLBACKS.homeVisionHeading;
+    const visionText = pageCopy.homeVision?.trim() || PAGE_COPY_FALLBACKS.homeVision;
+    const visionImage = pageCopy.homeVisionImage?.trim() || PAGE_COPY_FALLBACKS.homeVisionImage;
+    const visionImageAlt =
+        pageCopy.homeVisionImageAlt?.trim() || PAGE_COPY_FALLBACKS.homeVisionImageAlt;
+    const missionHeading =
+        pageCopy.homeMissionHeading?.trim() || PAGE_COPY_FALLBACKS.homeMissionHeading;
+    const mission1 = pageCopy.homeMission1?.trim() || PAGE_COPY_FALLBACKS.homeMission1;
+    const mission2 = pageCopy.homeMission2?.trim() || PAGE_COPY_FALLBACKS.homeMission2;
+    const mission3 = pageCopy.homeMission3?.trim() || PAGE_COPY_FALLBACKS.homeMission3;
+    const missionImage = pageCopy.homeMissionImage?.trim() || PAGE_COPY_FALLBACKS.homeMissionImage;
+    const missionImageAlt =
+        pageCopy.homeMissionImageAlt?.trim() || PAGE_COPY_FALLBACKS.homeMissionImageAlt;
+
+    const focusHeadingBold =
+        pageCopy.homeFocusHeadingBold?.trim() || PAGE_COPY_FALLBACKS.homeFocusHeadingBold;
+    const focusHeadingLight =
+        pageCopy.homeFocusHeadingLight?.trim() || PAGE_COPY_FALLBACKS.homeFocusHeadingLight;
+    const focusItems =
+        Array.isArray(pageCopy.homeFocusItems) && pageCopy.homeFocusItems.length > 0
+            ? pageCopy.homeFocusItems
+            : DEFAULT_HOME_FOCUS_ITEMS;
+    const focusImage = pageCopy.homeFocusImage?.trim() || PAGE_COPY_FALLBACKS.homeFocusImage;
+    const focusImageAlt =
+        pageCopy.homeFocusImageAlt?.trim() || PAGE_COPY_FALLBACKS.homeFocusImageAlt;
+
+    const indHeadingPrefix =
+        pageCopy.industryPartnersHeadingPrefix?.trim() ||
+        PAGE_COPY_FALLBACKS.industryPartnersHeadingPrefix;
+    const indHeadingHighlight =
+        pageCopy.industryPartnersHeadingHighlight?.trim() ||
+        PAGE_COPY_FALLBACKS.industryPartnersHeadingHighlight;
+    const industryPartners = (
+        Array.isArray(pageCopy.industryPartners)
+            ? pageCopy.industryPartners
+            : DEFAULT_INDUSTRY_PARTNERS
+    ).filter((p) => !p.hidden && p.logo?.trim());
+
+    const govHeadingPrefix =
+        pageCopy.govPartnersHeadingPrefix?.trim() ||
+        PAGE_COPY_FALLBACKS.govPartnersHeadingPrefix;
+    const govHeadingHighlight =
+        pageCopy.govPartnersHeadingHighlight?.trim() ||
+        PAGE_COPY_FALLBACKS.govPartnersHeadingHighlight;
+    const governmentPartners = (
+        Array.isArray(pageCopy.governmentPartners)
+            ? pageCopy.governmentPartners
+            : DEFAULT_GOVERNMENT_PARTNERS
+    ).filter((p) => !p.hidden && p.logo?.trim());
+
+    const whyTitlePrefix =
+        pageCopy.homeWhyTitlePrefix?.trim() || PAGE_COPY_FALLBACKS.homeWhyTitlePrefix;
+    const whyTitleHighlight =
+        pageCopy.homeWhyTitleHighlight?.trim() || PAGE_COPY_FALLBACKS.homeWhyTitleHighlight;
+    const whyChooseHeading =
+        pageCopy.homeWhyChooseHeading?.trim() || PAGE_COPY_FALLBACKS.homeWhyChooseHeading;
+    const whyChooseBody =
+        pageCopy.homeWhyChooseBody?.trim() || PAGE_COPY_FALLBACKS.homeWhyChooseBody;
+    const whyChoosePoints = (
+        pageCopy.homeWhyChoosePoints?.trim() || PAGE_COPY_FALLBACKS.homeWhyChoosePoints
+    )
+        .split(/\r?\n/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+    const whyChooseImage =
+        pageCopy.homeWhyChooseImage?.trim() || PAGE_COPY_FALLBACKS.homeWhyChooseImage;
+    const whyChooseImageAlt =
+        pageCopy.homeWhyChooseImageAlt?.trim() || PAGE_COPY_FALLBACKS.homeWhyChooseImageAlt;
+
+    const founderHeadingPrefix =
+        pageCopy.homeFounderHeadingPrefix?.trim() ||
+        PAGE_COPY_FALLBACKS.homeFounderHeadingPrefix;
+    const founderHeadingHighlight =
+        pageCopy.homeFounderHeadingHighlight?.trim() ||
+        PAGE_COPY_FALLBACKS.homeFounderHeadingHighlight;
+    const founderName = pageCopy.homeFounderName?.trim() || PAGE_COPY_FALLBACKS.homeFounderName;
+    const founderBio = pageCopy.homeFounderBio?.trim() || PAGE_COPY_FALLBACKS.homeFounderBio;
+    const founderImage =
+        pageCopy.homeFounderImage?.trim() || PAGE_COPY_FALLBACKS.homeFounderImage;
+    const founderImageAlt =
+        pageCopy.homeFounderImageAlt?.trim() || PAGE_COPY_FALLBACKS.homeFounderImageAlt;
+    const founderTags =
+        Array.isArray(pageCopy.homeFounderTags) && pageCopy.homeFounderTags.length > 0
+            ? pageCopy.homeFounderTags
+            : DEFAULT_FOUNDER_TAGS;
+    const advisoryHeadingPrefix =
+        pageCopy.homeAdvisoryHeadingPrefix?.trim() ||
+        PAGE_COPY_FALLBACKS.homeAdvisoryHeadingPrefix;
+    const advisoryHeadingHighlight =
+        pageCopy.homeAdvisoryHeadingHighlight?.trim() ||
+        PAGE_COPY_FALLBACKS.homeAdvisoryHeadingHighlight;
     const [expandedProgramId, setExpandedProgramId] = useState<string | null>(null);
     const [isServicesDialogOpen, setIsServicesDialogOpen] = useState(false);
     const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
@@ -162,8 +298,8 @@ const Index = () => {
                         <div className="relative">
                             <div className="w-56 sm:w-60 md:w-72 lg:w-[30rem] h-auto relative">
                                 <img
-                                    src="/images/page1/resonancelogo.svg"
-                                    alt="Logo"
+                                    src={heroLogo}
+                                    alt={heroLogoAlt}
                                     className="w-full h-auto object-contain"
                                 />
                             </div>
@@ -173,7 +309,7 @@ const Index = () => {
                     {/* Company Name */}
                     <div>
                         <h1 className="text-lg sm:text-xl md:text-2xl lg:text-3xl font-bold text-[#2E5C9D] leading-tight">
-                            Entrepreneurship & Employability Solutions Pvt Ltd.
+                            {heroTagline}
                         </h1>
                     </div>
                 </div>
@@ -210,22 +346,20 @@ const Index = () => {
                 {/* Main Content */}
                 <div className="max-w-5xl mx-auto w-full relative z-10 space-y-8 text-center">
                     {/* Title */}
-                    <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-[#2E5C9D] leading-tight">
-                        Empowering India’s Skilled <br />
-                        Workforce & Entrepreneurs
+                    <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-[#2E5C9D] leading-tight max-w-3xl mx-auto">
+                        {empowerTitle}
                     </h1>
 
                     {/* Image */}
                     <img
-                        src="./media/workforce1.png"
-                        alt="Workforce"
+                        src={empowerImage}
+                        alt={empowerImageAlt}
                         className="w-full max-w-md mx-auto object-contain"
                     />
 
                     {/* Subtitle */}
                     <h2 className="text-sm sm:text-lg md:text-xl lg:text-2xl text-[#2E5C9D] font-bold leading-relaxed">
-                        Resonance Solutions – Bridging Skills, Employability &
-                        Sustainability
+                        {empowerSubtitle}
                     </h2>
                 </div>
             </section>
@@ -236,8 +370,8 @@ const Index = () => {
                     {/* Image */}
                     <div className="w-full flex justify-center bg-white border border-white p-4 rounded-xl">
                         <img
-                            src="./media/audience.png"
-                            alt="Audience"
+                            src={welcomeImage}
+                            alt={welcomeImageAlt}
                             className="w-full max-w-sm md:max-w-full m-0 object-cover rounded-xl"
                         />
                     </div>
@@ -246,38 +380,26 @@ const Index = () => {
                     <div className="space-y-8 text-center md:text-left">
                         <div className="space-y-6">
                             <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-[#2E5C9D]">
-                                Welcome to
+                                {welcomeHeadingTop}
                                 <br />
                                 <span className="text-black font-medium">
-                                    Our Company
+                                    {welcomeHeadingBottom}
                                 </span>
                             </h2>
 
                             <p className="text-base sm:text-lg md:text-xl text-black font-bold leading-relaxed">
-                                A dynamic social enterprise advancing
-                                entrepreneurship and employability through skill
-                                development, strategic partnerships and
-                                innovation.
+                                {welcomeText}
                             </p>
                         </div>
 
                         <div className="space-y-6">
                             <h3 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl  font-bold text-[#2E5C9D] mb-4">
-                                Our Edge:
+                                {edgeHeading}
                             </h3>
                             <div className="space-y-3 text-base sm:text-lg md:text-xl text-black font-bold">
-                                <p>
-                                    Govt-aligned programs (NATS, NAPS, WISTA,
-                                    AEDP)
-                                </p>
-                                <p>
-                                    Strong Academia - Industry - Government
-                                    linkages
-                                </p>
-                                <p>
-                                    Onboarded 25,000 Candidates in 100+
-                                    Establishments
-                                </p>
+                                {edgePoints.map((pt, idx) => (
+                                    <p key={idx}>{pt}</p>
+                                ))}
                             </div>
                         </div>
                     </div>
@@ -292,8 +414,8 @@ const Index = () => {
                         {/* Image */}
                         <div className="flex justify-center md:justify-start">
                             <img
-                                src="./media/vision.png"
-                                alt="Vision"
+                                src={visionImage}
+                                alt={visionImageAlt}
                                 className="w-full max-w-sm sm:max-w-md md:max-w-lg object-contain rounded-xl"
                             />
                         </div>
@@ -301,13 +423,10 @@ const Index = () => {
                         {/* Text */}
                         <div className="space-y-6 text-center md:text-left">
                             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-[#2E5C9D]">
-                                Vision
+                                {visionHeading}
                             </h2>
                             <p className="text-base sm:text-lg md:text-xl text-black font-bold leading-relaxed">
-                                To ignite a vibrant entrepreneurial culture and
-                                equip the youth with employable skills to create
-                                a robust industrial workforce for the nation and
-                                beyond.
+                                {visionText}
                             </p>
                         </div>
                     </div>
@@ -317,32 +436,20 @@ const Index = () => {
                         {/* Text */}
                         <div className="space-y-6 text-center md:text-left order-2 md:order-1">
                             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-[#2E5C9D]">
-                                Mission
+                                {missionHeading}
                             </h2>
                             <div className="space-y-4 text-base sm:text-lg md:text-xl text-black font-bold leading-relaxed">
-                                <p>
-                                    To establish a strong framework that
-                                    empowers entrepreneurs to overcome
-                                    challenges and develop scalable, sustainable
-                                    businesses.
-                                </p>
-                                <p>
-                                    To champion innovation as a key driver of
-                                    India's economic advancement.
-                                </p>
-                                <p>
-                                    To foster job creation, financial
-                                    inclusivity and GDP growth through the
-                                    success of entrepreneurial ventures.
-                                </p>
+                                <p>{mission1}</p>
+                                <p>{mission2}</p>
+                                <p>{mission3}</p>
                             </div>
                         </div>
 
                         {/* Image */}
                         <div className="flex justify-center md:justify-start order-1 md:order-2">
                             <img
-                                src="./media/bonding.png"
-                                alt="Bonding"
+                                src={missionImage}
+                                alt={missionImageAlt}
                                 className="w-full max-w-sm sm:max-w-md md:max-w-lg object-contain rounded-xl"
                             />
                         </div>
@@ -358,56 +465,34 @@ const Index = () => {
                         {/* Heading */}
                         <div className="space-y-4 text-center md:text-left">
                             <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold text-[#2E5C9D] leading-tight">
-                                Our Focus{" "}
-                                <span className="font-normal">Area's</span>
+                                {focusHeadingBold}{" "}
+                                <span className="font-normal">{focusHeadingLight}</span>
                             </h2>
                         </div>
 
                         {/* Focus Items */}
                         <div className="space-y-4 sm:space-y-5">
-                            {[
-                                {
-                                    icon: GraduationCap,
-                                    text: "Employability & Skills Training",
-                                },
-                                {
-                                    icon: Users,
-                                    text: "Apprenticeship & Staffing",
-                                },
-                                {
-                                    icon: Building,
-                                    text: "Industry Academia Government Collaboration",
-                                },
-                                {
-                                    icon: Lightbulb,
-                                    text: "Entrepreneurship Development",
-                                },
-                                {
-                                    icon: TrendingUp,
-                                    text: "Startup Incubation",
-                                },
-                                {
-                                    icon: FileText,
-                                    text: "Policy Implementation",
-                                },
-                            ].map((item, index) => (
-                                <div
-                                    key={index}
-                                    className="flex items-center space-x-3 sm:space-x-4">
-                                    <item.icon className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600 flex-shrink-0" />
-                                    <span className="text-black text-base sm:text-lg md:text-2xl font-semibold sm:font-bold">
-                                        {item.text}
-                                    </span>
-                                </div>
-                            ))}
+                            {focusItems.map((item, index) => {
+                                const IconComp = FOCUS_ICONS[item.icon] || GraduationCap;
+                                return (
+                                    <div
+                                        key={item.id || index}
+                                        className="flex items-center space-x-3 sm:space-x-4">
+                                        <IconComp className="w-5 h-5 sm:w-6 sm:h-6 text-blue-600 flex-shrink-0" />
+                                        <span className="text-black text-base sm:text-lg md:text-2xl font-semibold sm:font-bold">
+                                            {item.text}
+                                        </span>
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
 
                     {/* Visual */}
                     <div className="flex justify-center md:justify-end">
                         <img
-                            src="./media/focusArea.png"
-                            alt="Focus Area"
+                            src={focusImage}
+                            alt={focusImageAlt}
                             className="w-full max-w-xs sm:max-w-sm md:max-w-md lg:max-w-lg object-contain"
                         />
                     </div>
@@ -725,87 +810,98 @@ const Index = () => {
             </Dialog>
 
             {/* Industry Partners Section */}
-            <section className="h-auto bg-gradient-to-br from-blue-50 via-white to-blue-100 flex justify-center px-4 sm:px-6 md:px-12 lg:px-16 py-10">
-                <div className="max-w-7xl w-full text-center relative z-10">
-                    {/* Heading */}
-                    <div className="space-y-4">
-                        <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-blue-900 leading-tight">
-                            Industry{" "}
-                            <span className="text-blue-700">Partners</span>
-                        </h2>
-                        <div className="w-16 sm:w-20 h-1 bg-gradient-to-r from-orange-500 to-red-600 rounded mx-auto" />
-                    </div>
+            {industryPartners.length > 0 && (
+                <section className="h-auto bg-gradient-to-br from-blue-50 via-white to-blue-100 flex justify-center px-4 sm:px-6 md:px-12 lg:px-16 py-10">
+                    <div className="max-w-7xl w-full text-center relative z-10">
+                        <div className="space-y-4">
+                            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-blue-900 leading-tight">
+                                {indHeadingPrefix}{" "}
+                                <span className="text-blue-700">{indHeadingHighlight}</span>
+                            </h2>
+                            <div className="w-16 sm:w-20 h-1 bg-gradient-to-r from-orange-500 to-red-600 rounded mx-auto" />
+                        </div>
 
-                    {/* Partner Logos */}
-                    <div className="space-y-10 my-10">
-                        {/* Generate all logos in rows */}
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-4 sm:gap-6">
-                            {[...Array(21)].map((_, i) => (
-                                <div
-                                    key={i}
-                                    className="bg-white rounded-xl p-4 shadow-md hover:shadow-lg flex items-center justify-center h-20 transition-shadow">
-                                    <img
-                                        src={`/images/clients/${i + 1}.svg`}
-                                        alt={`Client ${i + 1}`}
-                                        className="max-h-12 max-w-full object-contain"
-                                    />
-                                </div>
-                            ))}
+                        <div className="space-y-10 my-10">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-7 gap-4 sm:gap-6">
+                                {industryPartners.map((partner, i) => {
+                                    const imgEl = (
+                                        <img
+                                            src={partner.logo}
+                                            alt={partner.name || `Client ${i + 1}`}
+                                            className="max-h-12 max-w-full object-contain"
+                                        />
+                                    );
+                                    return partner.url ? (
+                                        <a
+                                            key={partner.id || i}
+                                            href={partner.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            title={partner.name}
+                                            className="bg-white rounded-xl p-4 shadow-md hover:shadow-lg flex items-center justify-center h-20 transition-shadow">
+                                            {imgEl}
+                                        </a>
+                                    ) : (
+                                        <div
+                                            key={partner.id || i}
+                                            title={partner.name}
+                                            className="bg-white rounded-xl p-4 shadow-md hover:shadow-lg flex items-center justify-center h-20 transition-shadow">
+                                            {imgEl}
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         </div>
                     </div>
-
-                    {/* CTA Button */}
-                    {/* <div className="pt-10">
-            <Button 
-              size="lg" 
-              className="bg-gradient-to-r from-orange-600 to-red-700 hover:from-orange-700 hover:to-red-800 text-white px-6 sm:px-8 py-3 sm:py-4 text-base sm:text-lg font-semibold rounded-full shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300"
-            >
-              View All Partners
-            </Button>
-          </div> */}
-                </div>
-            </section>
+                </section>
+            )}
 
             {/* Government Partners Section */}
-            <section className="h-auto bg-gradient-to-br from-blue-50 via-white to-blue-100 flex justify-center px-4 sm:px-6 md:px-12 lg:px-16 py-10">
-                <div className="max-w-7xl w-full text-center relative z-10">
-                    {/* Heading */}
-                    <div className="space-y-4">
-                        <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-blue-900 leading-tight">
-                            Government{" "}
-                            <span className="text-blue-700">Partners</span>
-                        </h2>
-                        <div className="w-16 sm:w-20 h-1 bg-gradient-to-r from-orange-500 to-red-600 rounded mx-auto" />
-                    </div>
+            {governmentPartners.length > 0 && (
+                <section className="h-auto bg-gradient-to-br from-blue-50 via-white to-blue-100 flex justify-center px-4 sm:px-6 md:px-12 lg:px-16 py-10">
+                    <div className="max-w-7xl w-full text-center relative z-10">
+                        <div className="space-y-4">
+                            <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-blue-900 leading-tight">
+                                {govHeadingPrefix}{" "}
+                                <span className="text-blue-700">{govHeadingHighlight}</span>
+                            </h2>
+                            <div className="w-16 sm:w-20 h-1 bg-gradient-to-r from-orange-500 to-red-600 rounded mx-auto" />
+                        </div>
 
-                    {/* Partner Logos */}
-                    <div className="my-10">
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-                            {[...Array(12)].map((_, i) => (
-                                <div
-                                    key={i}
-                                    className="bg-white rounded-xl p-4 shadow-md hover:shadow-lg flex items-center justify-center h-20 transition-shadow">
-                                    <img
-                                        src={`/images/govlogo/${i + 1}.svg`}
-                                        alt={`Government Partner ${i + 1}`}
-                                        className="max-h-12 max-w-full object-contain"
-                                    />
-                                </div>
-                            ))}
+                        <div className="my-10">
+                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+                                {governmentPartners.map((partner, i) => {
+                                    const imgEl = (
+                                        <img
+                                            src={partner.logo}
+                                            alt={partner.name || `Government Partner ${i + 1}`}
+                                            className="max-h-12 max-w-full object-contain"
+                                        />
+                                    );
+                                    return partner.url ? (
+                                        <a
+                                            key={partner.id || i}
+                                            href={partner.url}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            title={partner.name}
+                                            className="bg-white rounded-xl p-4 shadow-md hover:shadow-lg flex items-center justify-center h-20 transition-shadow">
+                                            {imgEl}
+                                        </a>
+                                    ) : (
+                                        <div
+                                            key={partner.id || i}
+                                            title={partner.name}
+                                            className="bg-white rounded-xl p-4 shadow-md hover:shadow-lg flex items-center justify-center h-20 transition-shadow">
+                                            {imgEl}
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         </div>
                     </div>
-
-                    {/* CTA Button */}
-                    {/* <div className="pt-10">
-            <Button 
-              size="lg" 
-              className="bg-gradient-to-r from-orange-600 to-red-700 hover:from-orange-700 hover:to-red-800 text-white px-6 sm:px-8 py-3 sm:py-4 text-base sm:text-lg font-semibold rounded-full shadow-lg hover:shadow-xl transform hover:scale-105 transition-all duration-300"
-            >
-              View All Government Partners
-            </Button>
-          </div> */}
-                </div>
-            </section>
+                </section>
+            )}
 
             {/* Why Choose Resonance Section */}
             <section className="h-auto bg-gradient-to-br from-blue-50 via-white to-blue-100 flex justify-center px-4 sm:px-6 md:px-12 lg:px-16 py-10 lg:py-20">
@@ -814,47 +910,24 @@ const Index = () => {
                     <div className="space-y-8">
                         <div className="space-y-4">
                             <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-blue-900 leading-tight">
-                                Why Choose{" "}
-                                <span className="text-blue-700">Resonance</span>
+                                {whyTitlePrefix}{" "}
+                                <span className="text-blue-700">{whyTitleHighlight}</span>
                             </h2>
                             <div className="w-16 h-1 bg-gradient-to-r from-orange-500 to-red-600 rounded" />
                             <p className="text-base sm:text-lg md:text-xl text-blue-700 font-medium leading-relaxed">
-                                Dynamic team of young professionals connected
-                                with the grassroot level in all cross sections
-                                of the society. Created impact in socio-economic
-                                upliftment through employable skills training,
-                                job facilitation & wealth-creating
-                                entrepreneurship trainings.
+                                {whyChooseBody}
                             </p>
                         </div>
 
                         {/* Certifications */}
                         <div className="space-y-3">
                             <h3 className="text-lg sm:text-xl font-bold text-blue-800">
-                                Influential Trainers Certified by:
+                                {whyChooseHeading}
                             </h3>
                             <ul className="text-sm sm:text-base text-gray-700 list-disc list-inside space-y-1">
-                                <li>
-                                    Ministry of Entrepreneurship & Skill
-                                    Development
-                                </li>
-                                <li>
-                                    Center for Innovation & AICTE, Ministry of
-                                    Education, GOI
-                                </li>
-                                <li>Department of Science & Technology, GOI</li>
-                                <li>
-                                    National Institute of Entrepreneurship &
-                                    Small Business Development, MSME
-                                </li>
-                                <li>
-                                    Entrepreneurship Development Institute of
-                                    India, EDII
-                                </li>
-                                <li>
-                                    International Finance Corporation, World
-                                    Bank Group
-                                </li>
+                                {whyChoosePoints.map((pt, idx) => (
+                                    <li key={idx}>{pt}</li>
+                                ))}
                             </ul>
                         </div>
                     </div>
@@ -863,8 +936,8 @@ const Index = () => {
                     <div className="relative">
                         <div className="bg-gradient-to-br from-purple-100 to-blue-100 rounded-2xl p-4 sm:p-6 relative overflow-hidden">
                             <img
-                                src="https://images.unsplash.com/photo-1734519654307-ceb306e4073a?q=80&w=1170&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-                                alt="Team collaboration"
+                                src={whyChooseImage}
+                                alt={whyChooseImageAlt}
                                 className="w-full h-64 sm:h-72 md:h-80 object-cover rounded-xl"
                             />
                             {/* Decorative Circles */}
@@ -884,8 +957,8 @@ const Index = () => {
                     <div className="relative">
                         <div className="bg-gradient-to-br from-blue-100 to-orange-100 rounded-2xl p-4 sm:p-6 relative overflow-hidden">
                             <img
-                                src="\images\founder\found23.png"
-                                alt="Vivek Somnath Sinare - Founder & MD"
+                                src={founderImage}
+                                alt={founderImageAlt}
                                 className="w-full h-72 sm:h-80 md:h-92 object-cover rounded-xl"
                             />
                             {/* Decorative Elements */}
@@ -898,49 +971,35 @@ const Index = () => {
                     <div className="space-y-6">
                         <div className="space-y-4">
                             <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold text-blue-900 leading-tight">
-                                Founder &{" "}
-                                <span className="text-orange-600">MD</span>
+                                {founderHeadingPrefix}{" "}
+                                <span className="text-orange-600">{founderHeadingHighlight}</span>
                             </h2>
 
                             <h3 className="text-xl sm:text-2xl font-bold text-blue-800">
-                                Vivek Somnath Sinare
+                                {founderName}
                             </h3>
 
                             <div className="w-16 h-1 bg-gradient-to-r from-orange-500 to-red-600 rounded" />
 
                             <p className="text-sm sm:text-base md:text-lg text-gray-700 leading-relaxed">
-                                A seasoned socio-economic development leader
-                                with 20+ years of expertise in entrepreneurship
-                                training and large-scale skill development
-                                across India. A Gold Medalist and certified
-                                trainer by the IFC, World Bank, and NIESBUD,
-                                Vivek has empowered over 25,000 youth through
-                                industry-integrated programs. He has held
-                                national leadership roles in premier skilling
-                                institutions and is a passionate advocate for
-                                "Viksit Bharat," delivering impactful sessions
-                                at top universities nationwide.
+                                {founderBio}
                             </p>
                         </div>
 
                         {/* Tags */}
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                            <div className="bg-blue-600 text-white px-3 py-2 rounded-full text-sm text-center font-semibold flex items-center justify-center space-x-2">
-                                <Eye className="w-4 h-4" />
-                                <span>Visionary</span>
-                            </div>
-                            <div className="bg-blue-600 text-white px-3 py-2 rounded-full text-sm text-center font-semibold flex items-center justify-center space-x-2">
-                                <Users className="w-4 h-4" />
-                                <span>Mentor</span>
-                            </div>
-                            <div className="bg-blue-600 text-white px-3 py-2 rounded-full text-sm text-center font-semibold flex items-center justify-center space-x-2">
-                                <Award className="w-4 h-4" />
-                                <span>Awarded</span>
-                            </div>
-                            <div className="bg-blue-600 text-white px-3 py-2 rounded-full text-sm text-center font-semibold flex items-center justify-center space-x-2">
-                                <FileText className="w-4 h-4" />
-                                <span>Author</span>
-                            </div>
+                            {founderTags.map((tag, idx) => {
+                                const TagIcon =
+                                    FOUNDER_TAG_ICONS[idx % FOUNDER_TAG_ICONS.length];
+                                return (
+                                    <div
+                                        key={`${tag}-${idx}`}
+                                        className="bg-blue-600 text-white px-3 py-2 rounded-full text-sm text-center font-semibold flex items-center justify-center space-x-2">
+                                        <TagIcon className="w-4 h-4 shrink-0" />
+                                        <span className="truncate">{tag}</span>
+                                    </div>
+                                );
+                            })}
                         </div>
                     </div>
                 </div>
@@ -952,8 +1011,8 @@ const Index = () => {
                     {/* Section Heading */}
                     <div className="space-y-4">
                         <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-blue-900 leading-tight">
-                            Meet Our Best{" "}
-                            <span className="text-blue-700">Advisory</span>
+                            {advisoryHeadingPrefix}{" "}
+                            <span className="text-blue-700">{advisoryHeadingHighlight}</span>
                         </h2>
                         <div className="w-20 h-1 bg-gradient-to-r from-orange-500 to-red-600 rounded mx-auto"></div>
                     </div>

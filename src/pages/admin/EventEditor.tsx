@@ -160,6 +160,9 @@ const EventEditor: React.FC = () => {
     const [formCarouselSlides, setFormCarouselSlides] = useState<EventCarouselSlide[]>([]);
     const [formSnippet, setFormSnippet] = useState("");
     const [formRegistrationUrl, setFormRegistrationUrl] = useState("");
+    const [formRegistrationMode, setFormRegistrationMode] = useState<"embed" | "native" | "both">("embed");
+    const [formRegistrationCapacity, setFormRegistrationCapacity] = useState("");
+    const [formRegistrationsClosed, setFormRegistrationsClosed] = useState(false);
     const [formButtonStyle, setFormButtonStyle] = useState<WidgetButtonStyle>("gradient");
 
     const [formPartnerSections, setFormPartnerSections] = useState<EventPartnerSection[]>([]);
@@ -204,6 +207,13 @@ const EventEditor: React.FC = () => {
                 );
                 setFormSnippet(found.registrationSnippet || "");
                 setFormRegistrationUrl(found.registrationUrl || portalUrl);
+                setFormRegistrationMode(found.registrationMode || "embed");
+                setFormRegistrationCapacity(
+                    typeof found.registrationCapacity === "number" && found.registrationCapacity > 0
+                        ? String(found.registrationCapacity)
+                        : "",
+                );
+                setFormRegistrationsClosed(Boolean(found.registrationsClosed));
                 setFormButtonStyle(found.buttonStyle || "gradient");
 
                 // Partner sections
@@ -262,6 +272,9 @@ const EventEditor: React.FC = () => {
                 `<a href="${portalUrl}" target="_blank" rel="noopener noreferrer"><span>Register Now</span></a>`,
             );
             setFormRegistrationUrl(portalUrl);
+            setFormRegistrationMode("embed");
+            setFormRegistrationCapacity("");
+            setFormRegistrationsClosed(false);
             setFormButtonStyle("gradient");
             setFormPartnerSections([]);
             setFormPeopleSections([]);
@@ -857,6 +870,12 @@ const EventEditor: React.FC = () => {
             ),
             registrationSnippet: formSnippet.trim() || undefined,
             registrationUrl: formRegistrationUrl.trim() || undefined,
+            registrationMode: formRegistrationMode,
+            registrationCapacity:
+                formRegistrationCapacity.trim() && Number(formRegistrationCapacity) > 0
+                    ? Math.floor(Number(formRegistrationCapacity))
+                    : null,
+            registrationsClosed: formRegistrationsClosed || undefined,
             buttonStyle: formButtonStyle,
             partnerSections: formPartnerSections,
             peopleSections: formPeopleSections,
@@ -2783,8 +2802,52 @@ const EventEditor: React.FC = () => {
                                 <span>Event Registration & Button Styling</span>
                             </h3>
                             <p className="text-xs text-emerald-800/80">
-                                Embed external registration forms/widgets (Konfhub, Townscript, Google Forms) or direct URLs.
+                                Embed external registration forms/widgets (Konfhub, Townscript, Google Forms) or offer built-in registration.
                             </p>
+                        </div>
+
+                        <div className="p-4 bg-white rounded-2xl border border-blue-200/80 space-y-3">
+                            <div className="text-xs font-bold text-slate-900">Registration Mode</div>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                {([
+                                    { id: "embed", label: "External Embed / Link" },
+                                    { id: "native", label: "Built-in Form Only" },
+                                    { id: "both", label: "Both Options" },
+                                ] as const).map((m) => (
+                                    <button
+                                        key={m.id}
+                                        type="button"
+                                        onClick={() => setFormRegistrationMode(m.id)}
+                                        className={`p-2.5 rounded-xl text-xs font-semibold border ${
+                                            formRegistrationMode === m.id
+                                                ? "border-blue-600 bg-blue-50 text-blue-900"
+                                                : "border-slate-200 text-slate-600"
+                                        }`}>
+                                        {m.label}
+                                    </button>
+                                ))}
+                            </div>
+                            {(formRegistrationMode === "native" || formRegistrationMode === "both") && (
+                                <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-100">
+                                    <Input
+                                        type="number"
+                                        min="1"
+                                        placeholder="Seat capacity (optional)"
+                                        value={formRegistrationCapacity}
+                                        onChange={(e) => setFormRegistrationCapacity(e.target.value)}
+                                        className="w-48 rounded-xl text-xs"
+                                    />
+                                    <label className="flex items-center gap-2 text-xs text-slate-700">
+                                        <input
+                                            type="checkbox"
+                                            checked={formRegistrationsClosed}
+                                            onChange={(e) => setFormRegistrationsClosed(e.target.checked)}
+                                            className="rounded accent-blue-600"
+                                        />
+                                        Close registrations manually
+                                    </label>
+                                </div>
+                            )}
                         </div>
 
                         <div className="space-y-4 p-5 bg-slate-50 rounded-2xl border border-slate-200">
