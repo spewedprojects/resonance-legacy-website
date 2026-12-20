@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState, useId } from "react";
 import { ArrowRight, Ticket, Sparkles, Calendar } from "lucide-react";
 
 export type WidgetButtonStyle = "gradient" | "navy" | "glow" | "classic";
+export type EventRegistrationMode = "embed" | "native" | "both";
 
 interface EventRegistrationWidgetProps {
     snippet?: string;
@@ -10,6 +11,11 @@ interface EventRegistrationWidgetProps {
     className?: string;
     buttonStyle?: WidgetButtonStyle;
     isPast?: boolean;
+    mode?: EventRegistrationMode;
+    nativeHref?: string;
+    onNativeClick?: () => void;
+    nativeLabel?: string;
+    isClosed?: boolean;
 }
 
 /**
@@ -40,6 +46,11 @@ const EventRegistrationWidget: React.FC<EventRegistrationWidgetProps> = ({
     className = "",
     buttonStyle = "gradient",
     isPast = false,
+    mode = "embed",
+    nativeHref,
+    onNativeClick,
+    nativeLabel,
+    isClosed = false,
 }) => {
     const rawId = useId().replace(/:/g, "_");
     const widgetId = `event_widget_${rawId}`;
@@ -47,9 +58,15 @@ const EventRegistrationWidget: React.FC<EventRegistrationWidgetProps> = ({
     const [isScriptReady, setIsScriptReady] = useState(false);
 
     const { normalizedSnippet } = normalizeSnippet(snippet);
+    const showExternal = mode === "embed" || mode === "both";
+    const showNative = mode === "native" || mode === "both";
+    const closed = isPast || isClosed;
 
     useEffect(() => {
-        if (isPast) return;
+        if (closed || !showExternal) {
+            setIsScriptReady(false);
+            return;
+        }
         if (!normalizedSnippet || !containerRef.current) {
             setIsScriptReady(false);
             return;
@@ -116,7 +133,7 @@ const EventRegistrationWidget: React.FC<EventRegistrationWidgetProps> = ({
                 // Ignore cleanup errors during unmount
             }
         };
-    }, [normalizedSnippet, isPast]);
+    }, [normalizedSnippet, closed, showExternal]);
 
     // Scoped CSS styles to enhance third-party button appearance with modern visuals
     const getOverrideStyles = () => {
@@ -263,56 +280,97 @@ const EventRegistrationWidget: React.FC<EventRegistrationWidgetProps> = ({
         }
     };
 
-    if (isPast) {
+    if (closed) {
         return (
             <span
                 className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-xs bg-slate-200 text-slate-500 border border-slate-300/80 cursor-not-allowed select-none ${className}`}
-                title="This event has concluded. Registration is closed.">
+                title={
+                    isPast
+                        ? "This event has concluded. Registration is closed."
+                        : "Registrations are currently closed."
+                }>
                 <Calendar className="w-3.5 h-3.5 text-slate-400" />
                 <span>Registration Closed</span>
             </span>
         );
     }
 
-    if (normalizedSnippet) {
-        return (
+    const effectiveNativeLabel =
+        nativeLabel || (mode === "both" ? "Register On-Site" : "Register Now");
+
+    const nativeButtonClass = `inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-xs transform hover:scale-105 active:scale-95 transition-all duration-300 cursor-pointer ${getFallbackThemeClass()}`;
+
+    const nativeButton = onNativeClick ? (
+        <button
+            type="button"
+            onClick={onNativeClick}
+            className={nativeButtonClass}
+            title={`Register for ${eventTitle || "Event"}`}>
+            <Ticket className="w-3.5 h-3.5" />
+            <span>{effectiveNativeLabel}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+        </button>
+    ) : (
+        <a
+            href={nativeHref || "#register-form"}
+            className={nativeButtonClass}
+            title={`Register for ${eventTitle || "Event"}`}>
+            <Ticket className="w-3.5 h-3.5" />
+            <span>{effectiveNativeLabel}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+        </a>
+    );
+
+    const externalControl = normalizedSnippet ? (
+        <div
+            id={widgetId}
+            className="event-registration-widget relative inline-flex items-center min-h-[40px]"
+            data-style={buttonStyle}>
+            {/* Scoped CSS to enhance third-party button styles */}
+            <style dangerouslySetInnerHTML={{ __html: getOverrideStyles() }} />
+
+            {/* Instant visual loading placeholder to eliminate Cumulative Layout Shift (CLS) */}
+            {!isScriptReady && (
+                <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-xs bg-gradient-to-r from-orange-500 to-red-600 text-white shadow-sm opacity-90 animate-pulse pointer-events-none">
+                    <Sparkles className="w-3.5 h-3.5 animate-spin" />
+                    <span>Loading Registration...</span>
+                </div>
+            )}
+
+            {/* Container for rendered widget DOM */}
             <div
-                id={widgetId}
-                className={`event-registration-widget relative inline-flex items-center min-h-[40px] ${className}`}
-                data-style={buttonStyle}>
-                {/* Scoped CSS to enhance third-party button styles */}
-                <style dangerouslySetInnerHTML={{ __html: getOverrideStyles() }} />
+                ref={containerRef}
+                className={`inline-flex items-center ${!isScriptReady ? "hidden" : "animate-in fade-in duration-300"}`}
+            />
+        </div>
+    ) : fallbackUrl && fallbackUrl.trim() ? (
+        <a
+            href={fallbackUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-xs transform hover:scale-105 active:scale-95 transition-all duration-300 ${getFallbackThemeClass()}`}
+            title={`Register for ${eventTitle || "Event"}`}>
+            <Ticket className="w-3.5 h-3.5" />
+            <span>{mode === "both" ? "External Registration" : "Register Now"}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+        </a>
+    ) : null;
 
-                {/* Instant visual loading placeholder to eliminate Cumulative Layout Shift (CLS) */}
-                {!isScriptReady && (
-                    <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-xs bg-gradient-to-r from-orange-500 to-red-600 text-white shadow-sm opacity-90 animate-pulse pointer-events-none">
-                        <Sparkles className="w-3.5 h-3.5 animate-spin" />
-                        <span>Loading Registration...</span>
-                    </div>
-                )}
+    if (showNative && mode === "native") {
+        return <div className={`inline-flex items-center ${className}`}>{nativeButton}</div>;
+    }
 
-                {/* Container for rendered widget DOM */}
-                <div
-                    ref={containerRef}
-                    className={`inline-flex items-center ${!isScriptReady ? "hidden" : "animate-in fade-in duration-300"}`}
-                />
+    if (mode === "both") {
+        return (
+            <div className={`inline-flex flex-wrap items-center gap-2.5 ${className}`}>
+                {nativeButton}
+                {externalControl}
             </div>
         );
     }
 
-    if (fallbackUrl && fallbackUrl.trim()) {
-        return (
-            <a
-                href={fallbackUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full font-bold text-xs transform hover:scale-105 active:scale-95 transition-all duration-300 ${getFallbackThemeClass()} ${className}`}
-                title={`Register for ${eventTitle || "Event"}`}>
-                <Ticket className="w-3.5 h-3.5" />
-                <span>Register Now</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-            </a>
-        );
+    if (externalControl) {
+        return <div className={`inline-flex items-center ${className}`}>{externalControl}</div>;
     }
 
     return (

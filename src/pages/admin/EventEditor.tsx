@@ -2806,51 +2806,218 @@ const EventEditor: React.FC = () => {
                             </p>
                         </div>
 
-                        <div className="p-4 bg-white rounded-2xl border border-blue-200/80 space-y-3">
-                            <div className="text-xs font-bold text-slate-900">Registration Mode</div>
+                        <div className="p-5 bg-white rounded-2xl border border-blue-200/80 shadow-xs space-y-4">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <div className="text-xs font-bold text-slate-900">Registration Mode</div>
+                                    <p className="text-[11px] text-slate-500">
+                                        Built-in registrations save directly in your browser storage with CSV export and delete-lock protection.
+                                    </p>
+                                </div>
+                                {isEditing && id && (
+                                    <Link
+                                        to={`/admin/registrations?event=${encodeURIComponent(id)}`}
+                                        className="text-xs font-semibold text-blue-700 hover:underline shrink-0">
+                                        View Registrations →
+                                    </Link>
+                                )}
+                            </div>
                             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                 {([
-                                    { id: "embed", label: "External Embed / Link" },
-                                    { id: "native", label: "Built-in Form Only" },
-                                    { id: "both", label: "Both Options" },
+                                    { id: "embed", label: "External Embed / Link", desc: "Konfhub widget or portal URL" },
+                                    { id: "native", label: "Built-in Form Only", desc: "On-site RSVP form" },
+                                    { id: "both", label: "Both Options", desc: "Show button + built-in form" },
                                 ] as const).map((m) => (
                                     <button
                                         key={m.id}
                                         type="button"
                                         onClick={() => setFormRegistrationMode(m.id)}
-                                        className={`p-2.5 rounded-xl text-xs font-semibold border ${
+                                        className={`p-3 rounded-xl text-left border transition-all ${
                                             formRegistrationMode === m.id
-                                                ? "border-blue-600 bg-blue-50 text-blue-900"
-                                                : "border-slate-200 text-slate-600"
+                                                ? "border-blue-600 bg-blue-50/80 text-blue-900 ring-1 ring-blue-600"
+                                                : "border-slate-200 text-slate-600 hover:bg-slate-50"
                                         }`}>
-                                        {m.label}
+                                        <div className="text-xs font-bold text-slate-900">{m.label}</div>
+                                        <div className="text-[10px] text-slate-500 mt-0.5">{m.desc}</div>
                                     </button>
                                 ))}
                             </div>
                             {(formRegistrationMode === "native" || formRegistrationMode === "both") && (
-                                <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-100">
-                                    <Input
-                                        type="number"
-                                        min="1"
-                                        placeholder="Seat capacity (optional)"
-                                        value={formRegistrationCapacity}
-                                        onChange={(e) => setFormRegistrationCapacity(e.target.value)}
-                                        className="w-48 rounded-xl text-xs"
-                                    />
-                                    <label className="flex items-center gap-2 text-xs text-slate-700">
-                                        <input
-                                            type="checkbox"
-                                            checked={formRegistrationsClosed}
-                                            onChange={(e) => setFormRegistrationsClosed(e.target.checked)}
-                                            className="rounded accent-blue-600"
+                                <div className="space-y-4 pt-3 border-t border-slate-100">
+                                    <div className="flex flex-wrap items-center gap-4">
+                                        <Input
+                                            type="number"
+                                            min="1"
+                                            placeholder="Seat capacity (optional)"
+                                            value={formRegistrationCapacity}
+                                            onChange={(e) => setFormRegistrationCapacity(e.target.value)}
+                                            className="w-48 rounded-xl text-xs bg-slate-50"
                                         />
-                                        Close registrations manually
-                                    </label>
+                                        <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={formRegistrationsClosed}
+                                                onChange={(e) => setFormRegistrationsClosed(e.target.checked)}
+                                                className="rounded accent-blue-600"
+                                            />
+                                            Close registrations manually
+                                        </label>
+                                    </div>
+
+                                    {/* Built-in Form Live Preview */}
+                                    <div
+                                        id="native-form-preview"
+                                        className="scroll-mt-24 rounded-2xl border border-blue-200/80 bg-slate-50/70 p-4 sm:p-5 space-y-4">
+                                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 pb-3">
+                                            <div className="space-y-0.5">
+                                                <div className="flex items-center gap-2">
+                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800 text-[10px] font-bold uppercase tracking-wider">
+                                                        <Ticket className="w-3 h-3" />
+                                                        Built-in Form Preview
+                                                    </span>
+                                                    <span className="text-[10px] font-semibold text-slate-500">
+                                                        Shown on your event page (#register-form)
+                                                    </span>
+                                                </div>
+                                                <h5 className="text-sm font-bold text-blue-950">
+                                                    Register for {formTitle.trim() || "Your Event"}
+                                                </h5>
+                                            </div>
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                {formRegistrationCapacity.trim() && Number(formRegistrationCapacity) > 0 && (
+                                                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[10px] font-semibold text-slate-700 tabular-nums">
+                                                        <Users className="w-3 h-3 text-blue-600" />
+                                                        Cap: {Math.floor(Number(formRegistrationCapacity))} seats
+                                                    </span>
+                                                )}
+                                                {formRegistrationsClosed && (
+                                                    <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 text-[10px] font-bold">
+                                                        Manually Closed
+                                                    </span>
+                                                )}
+                                                {isEditing && !formIsHidden && (
+                                                    <Link
+                                                        to={`/events/${formSlug || id}#register-form`}
+                                                        target="_blank"
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-bold hover:bg-blue-100">
+                                                        <Eye className="w-3 h-3" />
+                                                        Open Live Form
+                                                        <ExternalLink className="w-2.5 h-2.5" />
+                                                    </Link>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        {formRegistrationsClosed ? (
+                                            <div className="p-3.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-600">
+                                                <strong className="text-slate-900">Registrations Closed:</strong> Visitors will see a closed notice instead of the form until you uncheck &ldquo;Close registrations manually&rdquo;.
+                                            </div>
+                                        ) : (
+                                            <div className="space-y-3 opacity-90 pointer-events-none select-none">
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                    <div className="space-y-1">
+                                                        <div className="text-[11px] font-semibold text-slate-700">Full Name *</div>
+                                                        <div className="h-9 rounded-xl border border-slate-200 bg-white px-3 flex items-center text-xs text-slate-400">Your full name</div>
+                                                    </div>
+                                                    <div className="space-y-1">
+                                                        <div className="text-[11px] font-semibold text-slate-700">Email *</div>
+                                                        <div className="h-9 rounded-xl border border-slate-200 bg-white px-3 flex items-center text-xs text-slate-400">you@organization.com</div>
+                                                    </div>
+                                                    <div className="space-y-1">
+                                                        <div className="text-[11px] font-semibold text-slate-700">Phone</div>
+                                                        <div className="h-9 rounded-xl border border-slate-200 bg-white px-3 flex items-center text-xs text-slate-400">+91 98765 43210</div>
+                                                    </div>
+                                                    <div className="space-y-1">
+                                                        <div className="text-[11px] font-semibold text-slate-700">Organization / College</div>
+                                                        <div className="h-9 rounded-xl border border-slate-200 bg-white px-3 flex items-center text-xs text-slate-400">Company or institution name</div>
+                                                    </div>
+                                                    <div className="space-y-1 sm:col-span-2">
+                                                        <div className="text-[11px] font-semibold text-slate-700">Designation / Course</div>
+                                                        <div className="h-9 rounded-xl border border-slate-200 bg-white px-3 flex items-center text-xs text-slate-400">e.g. HR Manager, Founder, Final Year Student</div>
+                                                    </div>
+                                                    <div className="space-y-1 sm:col-span-2">
+                                                        <div className="text-[11px] font-semibold text-slate-700">Notes (optional)</div>
+                                                        <div className="h-14 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-400">Anything you&apos;d like the organizers to know</div>
+                                                    </div>
+                                                </div>
+                                                <div className="flex justify-end pt-1">
+                                                    <span className="inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-gradient-to-r from-orange-500 to-red-600 text-white text-xs font-bold shadow-xs">
+                                                        <Ticket className="w-3.5 h-3.5" />
+                                                        Confirm Registration
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             )}
                         </div>
 
-                        <div className="space-y-4 p-5 bg-slate-50 rounded-2xl border border-slate-200">
+                        {/* Button Style & Live Button Preview */}
+                        <div className="space-y-4 p-5 bg-white rounded-2xl border border-slate-200 shadow-xs">
+                            <div className="space-y-2">
+                                <Label className="text-xs font-bold text-slate-700">
+                                    Register Button Appearance Style
+                                </Label>
+                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                    {(
+                                        [
+                                            { id: "gradient", label: "Sunset Gradient", desc: "Orange-Red Gradient" },
+                                            { id: "navy", label: "Navy Blue", desc: "Corporate Deep Blue" },
+                                            { id: "glow", label: "Electric Glow", desc: "Vibrant Fuchsia & Orange" },
+                                            { id: "classic", label: "Classic Unstyled", desc: "Original Raw Style" },
+                                        ] as const
+                                    ).map((st) => (
+                                        <button
+                                            key={st.id}
+                                            type="button"
+                                            onClick={() => setFormButtonStyle(st.id)}
+                                            className={`p-3 rounded-xl text-xs font-bold border transition-all text-left ${
+                                                formButtonStyle === st.id
+                                                    ? "border-blue-600 bg-blue-50/80 text-blue-900 shadow-xs ring-1 ring-blue-600"
+                                                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                                            }`}>
+                                            <div className="font-bold text-slate-900">{st.label}</div>
+                                            <div className="text-[10px] text-slate-500">{st.desc}</div>
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 space-y-2">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                        Live Button Preview ({formRegistrationMode === "native" ? "Built-in Form" : formRegistrationMode === "both" ? "Built-in + External" : "External Embed / Link"})
+                                    </div>
+                                    {formRegistrationMode !== "embed" && !formRegistrationsClosed && (
+                                        <span className="text-[10px] text-slate-500">
+                                            Clicking &ldquo;{formRegistrationMode === "both" ? "Register On-Site" : "Register Now"}&rdquo; scrolls to the built-in form
+                                        </span>
+                                    )}
+                                </div>
+                                <div className="flex items-center gap-3 pt-1">
+                                    <EventRegistrationWidget
+                                        snippet={formSnippet}
+                                        fallbackUrl={formRegistrationUrl}
+                                        eventTitle={formTitle}
+                                        buttonStyle={formButtonStyle}
+                                        mode={formRegistrationMode}
+                                        nativeHref="#native-form-preview"
+                                        isClosed={formRegistrationsClosed}
+                                    />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div
+                            className={`space-y-4 p-5 bg-slate-50 rounded-2xl border border-slate-200 transition-opacity ${
+                                formRegistrationMode === "native" ? "opacity-65" : ""
+                            }`}>
+                            {formRegistrationMode === "native" && (
+                                <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                                    <strong>Not active in &ldquo;Built-in Form Only&rdquo; mode.</strong> Your &ldquo;Register Now&rdquo; button opens the built-in form above. Switch to <em>External Embed / Link</em> or <em>Both Options</em> to display this snippet.
+                                </div>
+                            )}
                             <div className="space-y-1.5">
                                 <div className="flex items-center justify-between">
                                     <Label htmlFor="ev-snippet" className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
@@ -2884,51 +3051,6 @@ const EventEditor: React.FC = () => {
                                         value={formRegistrationUrl}
                                         onChange={(e) => setFormRegistrationUrl(e.target.value)}
                                         className="bg-white rounded-xl text-xs mt-1"
-                                    />
-                                </div>
-                            </div>
-
-                            {/* Button Styles */}
-                            <div className="space-y-2 pt-2 border-t border-slate-200/80">
-                                <Label className="text-xs font-bold text-slate-700">
-                                    Widget Appearance Style
-                                </Label>
-                                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                                    {(
-                                        [
-                                            { id: "gradient", label: "Sunset Gradient", desc: "Orange-Red Gradient" },
-                                            { id: "navy", label: "Navy Blue", desc: "Corporate Deep Blue" },
-                                            { id: "glow", label: "Electric Glow", desc: "Vibrant Fuchsia & Orange" },
-                                            { id: "classic", label: "Classic Unstyled", desc: "Original Raw Style" },
-                                        ] as const
-                                    ).map((st) => (
-                                        <button
-                                            key={st.id}
-                                            type="button"
-                                            onClick={() => setFormButtonStyle(st.id)}
-                                            className={`p-3 rounded-xl text-xs font-bold border transition-all text-left ${
-                                                formButtonStyle === st.id
-                                                    ? "border-blue-600 bg-blue-50/80 text-blue-900 shadow-xs ring-1 ring-blue-600"
-                                                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                                            }`}>
-                                            <div className="font-bold text-slate-900">{st.label}</div>
-                                            <div className="text-[10px] text-slate-500">{st.desc}</div>
-                                        </button>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Live Widget Preview */}
-                            <div className="p-4 bg-white rounded-xl border border-slate-200/80 space-y-2">
-                                <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                    Live Button Preview
-                                </div>
-                                <div className="flex items-center gap-3 pt-1">
-                                    <EventRegistrationWidget
-                                        snippet={formSnippet}
-                                        fallbackUrl={formRegistrationUrl}
-                                        eventTitle={formTitle}
-                                        buttonStyle={formButtonStyle}
                                     />
                                 </div>
                             </div>

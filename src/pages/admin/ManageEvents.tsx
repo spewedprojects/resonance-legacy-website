@@ -392,6 +392,26 @@ const ManageEvents: React.FC = () => {
                                                     <span>{event.agenda.length} Sessions</span>
                                                 </span>
                                             )}
+                                            {(() => {
+                                                const rCount = getRegistrationCountsByEvent()[event.id] || 0;
+                                                if (event.registrationMode !== "native" && event.registrationMode !== "both" && rCount === 0) {
+                                                    return null;
+                                                }
+                                                return (
+                                                    <Link
+                                                        to={`/admin/registrations?event=${encodeURIComponent(event.id)}`}
+                                                        className="flex items-center gap-1 font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded hover:bg-emerald-100">
+                                                        <Users className="w-3 h-3" />
+                                                        <span>
+                                                            {event.registrationMode === "both"
+                                                                ? `Built-in + Ext (${rCount} RSVP)`
+                                                                : event.registrationMode === "native"
+                                                                  ? `Built-in Form (${rCount} RSVP)`
+                                                                  : `${rCount} RSVP`}
+                                                        </span>
+                                                    </Link>
+                                                );
+                                            })()}
                                         </div>
                                     </div>
                                 </div>

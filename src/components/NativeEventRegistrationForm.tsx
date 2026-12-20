@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { CheckCircle2, Ticket, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,6 +35,17 @@ export default function NativeEventRegistrationForm({
     const isFull = cap !== null && count >= cap;
     const isClosed = isPast || Boolean(event.registrationsClosed) || isFull;
 
+    useEffect(() => {
+        if (typeof window !== "undefined" && window.location.hash === "#register-form") {
+            const el = document.getElementById("register-form");
+            if (el) {
+                window.setTimeout(() => {
+                    el.scrollIntoView({ behavior: "smooth", block: "start" });
+                }, 100);
+            }
+        }
+    }, []);
+
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
         if (website.trim()) return;
@@ -57,7 +68,7 @@ export default function NativeEventRegistrationForm({
     };
 
     return (
-        <section id="register-form" className="bg-white rounded-3xl p-6 sm:p-8 border border-blue-200/80 shadow-sm space-y-5">
+        <section id="register-form" className="scroll-mt-24 bg-white rounded-3xl p-6 sm:p-8 border border-blue-200/80 shadow-sm space-y-5">
             <div className="space-y-1 border-b border-slate-100 pb-4">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-orange-100 text-orange-800 text-xs font-bold rounded-full uppercase tracking-wider">
                     <Ticket className="w-3.5 h-3.5" /> Direct Registration
@@ -81,7 +92,7 @@ export default function NativeEventRegistrationForm({
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <input type="text" value={website} onChange={(e) => setWebsite(e.target.value)} className="hidden" aria-hidden="true" tabIndex={-1} />
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div className="space-y-1"><Label className="text-xs font-semibold">Full Name *</Label><Input value={name} onChange={(e) => setName(e.target.value)} required className="rounded-xl text-sm" /></div>
+                        <div className="space-y-1"><Label htmlFor="reg-name" className="text-xs font-semibold">Full Name *</Label><Input id="reg-name" value={name} onChange={(e) => setName(e.target.value)} required className="rounded-xl text-sm" /></div>
                         <div className="space-y-1"><Label className="text-xs font-semibold">Email *</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="rounded-xl text-sm" /></div>
                         <div className="space-y-1"><Label className="text-xs font-semibold">Phone</Label><Input value={phone} onChange={(e) => setPhone(e.target.value)} className="rounded-xl text-sm" /></div>
                         <div className="space-y-1"><Label className="text-xs font-semibold">Organization / College</Label><Input value={organization} onChange={(e) => setOrganization(e.target.value)} className="rounded-xl text-sm" /></div>

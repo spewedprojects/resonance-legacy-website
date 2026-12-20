@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ClipboardList, Download, Search, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -101,7 +101,14 @@ export default function ManageRegistrations() {
                                 <tr>
                                     <td colSpan={5} className="py-10 text-center text-slate-500">
                                         <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                                        No registrations found yet.
+                                        <div>
+                                            No registrations found yet. Enable &ldquo;Built-in Form Only&rdquo; or &ldquo;Both Options&rdquo; inside an event&apos;s Registration tab.
+                                        </div>
+                                        <Link
+                                            to="/admin/events"
+                                            className="inline-block mt-2 text-xs font-semibold text-blue-700 hover:underline">
+                                            Open Events Manager →
+                                        </Link>
                                     </td>
                                 </tr>
                             ) : (

@@ -265,6 +265,9 @@ const Events: React.FC = () => {
                                                         eventTitle={ev.title}
                                                         buttonStyle={ev.buttonStyle || "gradient"}
                                                         isPast={past}
+                                                        mode={ev.registrationMode || "embed"}
+                                                        nativeHref={`/events/${ev.slug || ev.id}#register-form`}
+                                                        isClosed={Boolean(ev.registrationsClosed)}
                                                     />
                                                     <Link to={`/events/${ev.slug || ev.id}`}>
                                                         <Button

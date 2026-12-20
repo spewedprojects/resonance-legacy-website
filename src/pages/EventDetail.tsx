@@ -225,6 +225,18 @@ const EventDetail: React.FC = () => {
                                 eventTitle={event.title}
                                 buttonStyle={event.buttonStyle || "gradient"}
                                 isPast={past}
+                                mode={event.registrationMode || "embed"}
+                                nativeHref="#register-form"
+                                isClosed={Boolean(event.registrationsClosed)}
+                                onNativeClick={() => {
+                                    const el = document.getElementById("register-form");
+                                    if (el) {
+                                        el.scrollIntoView({ behavior: "smooth", block: "start" });
+                                        window.setTimeout(() => {
+                                            document.getElementById("reg-name")?.focus({ preventScroll: true });
+                                        }, 400);
+                                    }
+                                }}
                             />
                             {past && (
                                 <span className="text-xs text-slate-500 font-medium">
@@ -739,6 +751,18 @@ const EventDetail: React.FC = () => {
                                 eventTitle={event.title}
                                 buttonStyle={event.buttonStyle || "gradient"}
                                 isPast={past}
+                                mode={event.registrationMode || "embed"}
+                                nativeHref="#register-form"
+                                isClosed={Boolean(event.registrationsClosed)}
+                                onNativeClick={() => {
+                                    const el = document.getElementById("register-form");
+                                    if (el) {
+                                        el.scrollIntoView({ behavior: "smooth", block: "start" });
+                                        window.setTimeout(() => {
+                                            document.getElementById("reg-name")?.focus({ preventScroll: true });
+                                        }, 400);
+                                    }
+                                }}
                             />
                             <Link to="/events">
                                 <Button
